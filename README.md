@@ -1,0 +1,91 @@
+<div align="center">
+
+# Archflow
+
+### Model-driven architectural design, drafting and documentation
+
+**Design the building. Develop the drawings. Coordinate the details.**
+
+AEC / BIM · 2D/3D design · Development preview
+
+[View releases](../../releases) · [Report an issue](../../issues)
+
+</div>
+
+---
+
+## Overview
+
+Archflow is a building design and documentation workspace that brings precise architectural drafting, editable 3D modelling and building information together. Move from initial plans to model views, interior layouts, drawing sheets and building schedules, with coordinated information in one project.
+
+The project is under active development. This is the public distribution and feedback repository; the development source repository is separate and private.
+
+## Explore Archflow
+
+| Workflow | What the application is designed to support |
+| --- | --- |
+| Architectural design | Editable walls, levels, floors, doors, windows, roofs and other building elements. |
+| Drafting | Precision drawing, lineweights, hatches, dimension styles, leaders, tags and markers. |
+| Interiors | Furniture and reusable components, cabinetry, material libraries, room styling and saved cameras. |
+| Roof modelling | Roof planes, framing geometry, eaves, fascia, soffits, gutter systems and downpipes. |
+| Documentation | Model-linked plans, sections and elevations, paper layouts, title blocks and sheet registers. |
+| BIM and coordination | IFC-oriented model information, scheduling, quantity takeoff and pre-issue checks. |
+
+These are development-preview workflows. Some tools may remain incomplete, have performance limitations or behave differently between web and desktop builds.
+
+## Try or download Archflow
+
+Visit [Releases](../../releases) for the latest published builds, available artifacts, checksums and installation instructions. A public web demo link will be added after it has been independently verified.
+
+| Platform | Package / access | Status |
+| --- | --- | --- |
+| Web | Browser demo | Public link to be announced |
+| Linux | Desktop installer | Not yet listed |
+| Windows | Desktop installer | Not yet listed |
+| macOS | Desktop installer | Not yet listed |
+
+Only assets actually attached to a release count as published installers. Download the package matching your operating system and CPU architecture. If a package is missing, it has not been published for that platform. The automatic “Source code” archives attached by GitHub contain this distribution repository's public files, not the private application source.
+
+### Before installing
+
+- Check the release notes, platform compatibility, known issues and published checksums.
+- Close other memory-intensive applications if working on a modest computer. Performance depends on model size, memory, CPU and graphics hardware.
+- Use only official release assets and keep your project backups before installing an update.
+- The web preview requires a modern desktop browser with WebAssembly and functional WebGL support. It is not intended for dependable mobile authoring.
+
+### Getting started
+
+1. Open Archflow and start a blank single-storey building or a simple practice project.
+2. Create walls and openings, then explore the model in 3D.
+3. Add materials, rooms, dimensions and other annotations.
+4. Create linked drawing views, arrange sheets and examine the schedules.
+5. Save your project and verify it after reopening.
+
+The native project extension is `.af`. Keep separate backups before testing an update or importing another format. Do not treat the web preview as the only copy of your work.
+
+## Release quality and known limitations
+
+Archflow is **pre-release software**. It is intended for evaluation, learning and feedback. Major features are still being improved, particularly complex roof junctions, large model performance, precise drawing regeneration and interchange fidelity.
+
+Do not submit generated drawings, quantity estimates, structural or fabrication details for construction or statutory approval without independent checks and the relevant qualified professionals. Check model dimensions, view scales, material specifications and exported files. Example quantities and cost data are not supplier quotations or certified estimates.
+
+## Feedback
+
+Use the [issue tracker](../../issues) to report reproducible problems or suggest improvements:
+
+- Include the exact release or build version, operating system, browser (for web) and any relevant error message.
+- List clear reproduction steps, what happened and what you expected.
+- If practical, attach a screenshot or small **synthetic, non-confidential** project that reproduces the problem.
+- Remove client information, personal data, project addresses, credentials, private connection links and confidential drawings before posting.
+
+Please do not submit security or privacy-sensitive reports publicly. Request a private contact method rather than attaching sensitive details to an issue.
+
+## Licence and credits
+
+Archflow is built on **Lapin**, the MIT-licensed upstream BIM project, originally copyrighted by Ciuntuc BIM Studio S.R.L. (2026). The upstream geometry kernel was originally developed in BubbleBIM Pro. Bundled components retain their applicable licence notices, which must accompany distributed software.
+
+The public release repository is not a publication of the private Archflow development source. Nothing here restricts rights granted under the upstream MIT licence or other applicable component licences.
+
+---
+
+**Archflow — a focused workspace for building design, technical drawings and coordinated documentation.**
