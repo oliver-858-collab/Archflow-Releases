@@ -44,7 +44,8 @@ Visit [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases
 | Web | [Open browser demo](https://archflow-demo-one.vercel.app/) | Public development preview |
 | Linux (x86-64) | [Offline preview .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-Linux-x64.deb) | Published; browser/WASM desktop preview |
 | Windows (x64) | [Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-Windows-x64-Setup.exe) | Published; installed and tested on Windows x64 |
-| macOS (Apple silicon / Intel) | Standalone desktop installer | Building and validating; not yet released |
+| macOS (Intel) | [Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-macOS-Intel.dmg) | Published; mounted app tested on Intel macOS |
+| macOS (Apple silicon) | Standalone desktop installer | Queued; not yet released |
 
 Only assets actually attached to a release count as published installers. Download the package matching your operating system and CPU architecture. If a package is missing, it has not been published for that platform. The automatic “Source code” archives attached by GitHub contain this distribution repository's public files, not the private application source.
 
@@ -63,6 +64,10 @@ The offline preview uses an installed Chromium/Chrome window and Python 3.9+ (op
 ### Install on Windows
 
 Download the 145 MB x64 NSIS setup from [version 1.0](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0). It includes its own Electron browser engine and local modelling engine; no separate Chromium or Python installation is required. The setup is unsigned and not yet Authenticode-signed. Verify its checksum and install only from this official release page. The installed app passed synthetic model creation, save, restart and reopen checks on a Windows x64 runner.
+
+### Install on macOS (Intel)
+
+Download the Intel DMG from [version 1.0](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0), verify its checksum, open the DMG and copy Archflow into Applications. Requires macOS 13+. The mounted app passed model creation, save, restart and reopen checks on an Intel macOS runner. The development preview is not Developer ID signed or notarized; Gatekeeper may block it. The separate Apple Silicon installer is pending platform verification.
 
 ### Before installing
 
