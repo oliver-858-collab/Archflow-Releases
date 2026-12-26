@@ -42,11 +42,23 @@ Visit [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases
 | Platform | Package / access | Status |
 | --- | --- | --- |
 | Web | [Open browser demo](https://archflow-demo-one.vercel.app/) | Public development preview |
-| Linux | Desktop installer | Not yet listed |
-| Windows | Desktop installer | Not yet listed |
-| macOS | Desktop installer | Not yet listed |
+| Linux (x86-64) | [Offline preview .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v0.1.0-preview.1/Archflow-0.1.0-Offline-Preview-Linux-x64.deb) | Published; browser/WASM desktop preview |
+| Windows (x64) | Native installer | Build workflow prepared; not yet released |
+| macOS (Apple silicon / Intel) | Native installer | Build workflow prepared; not yet released |
 
 Only assets actually attached to a release count as published installers. Download the package matching your operating system and CPU architecture. If a package is missing, it has not been published for that platform. The automatic “Source code” archives attached by GitHub contain this distribution repository's public files, not the private application source.
+
+### Install on Linux
+
+Download the 23 MB amd64 .deb and its [SHA-256 checksum](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v0.1.0-preview.1/SHA256SUMS.txt). From the download directory:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+sudo apt install ./Archflow-0.1.0-Offline-Preview-Linux-x64.deb
+archflow-preview
+```
+
+The offline preview uses an installed Chromium/Chrome window and Python 3.9+ (optional local MCP requires Node.js 22+). The packaged modelling engine was tested by opening, saving, restarting and reopening a synthetic project with external network requests blocked. The package is unsigned and does not yet have native installer-level or physical desktop-menu verification. Update manually through [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases).
 
 ### Before installing
 
