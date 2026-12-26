@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="media/archflow.svg" width="88" alt="Archflow logo">
+
 # Archflow
 
 ### Model-driven architectural design, drafting and documentation
@@ -8,7 +10,7 @@
 
 AEC / BIM · 2D/3D design · Development preview
 
-[View releases](../../releases) · [Report an issue](../../issues)
+[Try in your browser](https://archflow-demo-one.vercel.app/) · [View releases](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Report an issue](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
 
@@ -35,11 +37,11 @@ These are development-preview workflows. Some tools may remain incomplete, have 
 
 ## Try or download Archflow
 
-Visit [Releases](../../releases) for the latest published builds, available artifacts, checksums and installation instructions. A public web demo link will be added after it has been independently verified.
+Visit [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases) for the latest published builds, available artifacts, checksums and installation instructions. The [public browser demo](https://archflow-demo-one.vercel.app/) requires no GitHub or Vercel login. Private projects and the owner’s private ChatGPT integration are not included.
 
 | Platform | Package / access | Status |
 | --- | --- | --- |
-| Web | Browser demo | Public link to be announced |
+| Web | [Open browser demo](https://archflow-demo-one.vercel.app/) | Public development preview |
 | Linux | Desktop installer | Not yet listed |
 | Windows | Desktop installer | Not yet listed |
 | macOS | Desktop installer | Not yet listed |
@@ -71,7 +73,7 @@ Do not submit generated drawings, quantity estimates, structural or fabrication 
 
 ## Feedback
 
-Use the [issue tracker](../../issues) to report reproducible problems or suggest improvements:
+Use the [issue tracker](https://github.com/oliver-858-collab/Archflow-Releases/issues) to report reproducible problems or suggest improvements:
 
 - Include the exact release or build version, operating system, browser (for web) and any relevant error message.
 - List clear reproduction steps, what happened and what you expected.
