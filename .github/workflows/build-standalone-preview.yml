@@ -1,0 +1,132 @@
+name: Build standalone desktop preview
+# This public release repository contains no private Archflow source.
+# Standard hosted runners only. Compiled runtime is retrieved from a public checked release.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to compile and verify'
+        type: choice
+        options: ['all','windows-x64','macos-apple-silicon','macos-intel']
+        default: 'all'
+permissions:
+  contents: read
+concurrency:
+  group: standalone-preview
+  cancel-in-progress: false
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.selection.outputs.matrix }}
+    steps:
+      - id: selection
+        shell: bash
+        env:
+          REQUEST: ${{ inputs.platform }}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          matrix=[
+            {"platform":"windows-x64","runner":"windows-2022","arch":"x64"},
+            {"platform":"macos-apple-silicon","runner":"macos-15","arch":"arm64"},
+            {"platform":"macos-intel","runner":"macos-15-intel","arch":"x64"},
+          ]
+          selected=[p for p in matrix if os.environ["REQUEST"] in ("all",p["platform"])]
+          assert selected
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out: print("matrix="+json.dumps({"include":selected}),file=out)
+          PY
+  build:
+    needs: select
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: desktop-preview
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      RELEASE_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify and unpack public runtime
+        run: python extract_runtime.py
+      - name: Install locked packaging tools
+        run: npm ci --no-audit --no-fund
+      - name: Build standalone app and installer
+        shell: bash
+        run: |
+          node icons.cjs
+          npm run check
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            npm run dist -- --win nsis --x64
+          elif [[ "$RELEASE_PLATFORM" == macos-apple-silicon ]]; then
+            npm run dist -- --mac dmg --arm64
+          else
+            npm run dist -- --mac dmg --x64
+          fi
+      - name: Install and test actual Windows setup (runner only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem dist -Filter '*.exe' -File)
+          if ($installer.Count -ne 1) { throw 'Expected exactly one NSIS installer' }
+          $dest = Join-Path $env:RUNNER_TEMP 'archflow-installed'
+          $p = Start-Process -FilePath $installer[0].FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer returned $($p.ExitCode)" }
+          $exe = Join-Path $dest 'Archflow.exe'
+          if (!(Test-Path $exe)) { throw "App not found: $exe" }
+          $env:ARCHFLOW_EXECUTABLE = $exe
+          node smoke.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Installed Windows smoke failed' }
+      - name: Mount and test actual macOS DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          dmgs=(dist/*.dmg)
+          [[ "${#dmgs[@]}" == 1 ]]
+          mount="$RUNNER_TEMP/archflow-mounted"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "${dmgs[0]}"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Archflow.app/Contents/MacOS/Archflow"
+          test -x "$app"
+          ARCHFLOW_EXECUTABLE="$app" node smoke.mjs
+      - name: Make verified artifact bundle with hash and provenance
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,shutil,os
+          out=pathlib.Path('release');out.mkdir(exist_ok=True)
+          platform=os.environ['RELEASE_PLATFORM']
+          suffix='.exe' if platform=='windows-x64' else '.dmg'
+          candidates=list(pathlib.Path('dist').glob('*'+suffix))
+          assert len(candidates)==1, candidates
+          label={'windows-x64':'Windows-x64-Setup.exe','macos-apple-silicon':'macOS-AppleSilicon.dmg','macos-intel':'macOS-Intel.dmg'}[platform]
+          name='Archflow-1.0.0-Offline-Preview-'+label
+          shutil.copy2(candidates[0],out/name)
+          (out/'SHA256SUMS.txt').write_text(hashlib.sha256((out/name).read_bytes()).hexdigest()+'  '+name+'\n')
+          info=json.loads(pathlib.Path('build-info.json').read_text())
+          info.update(platform=platform,verification='Installed or mounted app UI, synthetic native wall create/save/reopen, paired local MCP, zero external requests passed',signed=False,notarized=False)
+          (out/'BUILD-INFO.json').write_text(json.dumps(info,indent=2)+'\n')
+          if pathlib.Path('qa/model.png').exists(): shutil.copy2('qa/model.png',out/'QA-model.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archflow-1.0.0-${{ matrix.platform }}-verified-candidate
+          path: desktop-preview/release/
+          retention-days: 1
+          if-no-files-found: error

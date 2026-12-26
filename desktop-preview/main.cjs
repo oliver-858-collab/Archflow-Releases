@@ -1,0 +1,78 @@
+/* Generic standalone desktop distribution shell, independent of private Archflow source. */
+const {app, BrowserWindow, dialog, session, Menu} = require('electron');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const PORT = 5198;
+const ORIGIN = 'http://127.0.0.1:' + PORT;
+const WEB = app.isPackaged ? path.join(process.resourcesPath,'web') : path.join(__dirname,'runtime','web');
+const MIME = {'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff','.ico':'image/x-icon','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+let server, window;
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('no-first-run');
+function local(url) {
+  try {
+    const u = new URL(url);
+    return ((u.protocol==='http:' || u.protocol==='ws:') && u.hostname==='127.0.0.1') || u.protocol==='blob:' || u.protocol==='data:';
+  } catch {return false;}
+}
+function listen() {
+  return new Promise((resolve,reject)=>{
+    server=http.createServer((request,response)=>{
+      if(request.headers.host!=='127.0.0.1:'+PORT || !['GET','HEAD'].includes(request.method)) {
+        response.writeHead(403); return response.end();
+      }
+      try {
+        const pathname=decodeURIComponent(new URL(request.url,ORIGIN).pathname);
+        // Only serve the actual public compiled runtime; no filesystem API.
+        const relative=pathname.replace(/^\/+/,'') || 'index.html';
+        let filename=path.resolve(WEB,relative);
+        const within=path.relative(WEB,filename);
+        if(within.startsWith('..') || path.isAbsolute(within)) {response.writeHead(403);return response.end();}
+        if(fs.existsSync(filename)&&fs.statSync(filename).isDirectory()) filename=path.join(filename,'index.html');
+        if(!fs.existsSync(filename)||!fs.statSync(filename).isFile()){response.writeHead(404);return response.end();}
+        response.setHeader('Content-Type',MIME[path.extname(filename).toLowerCase()]||'application/octet-stream');
+        response.setHeader('Content-Length',fs.statSync(filename).size);
+        response.setHeader('Cache-Control','no-cache');
+        response.setHeader('X-Content-Type-Options','nosniff');
+        response.setHeader('Referrer-Policy','no-referrer');
+        response.setHeader('Content-Security-Policy',"connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'self'");
+        if(request.method==='HEAD') return response.end();
+        const read=fs.createReadStream(filename);read.on('error',()=>response.destroy());read.pipe(response);
+      } catch {response.writeHead(400);response.end();}
+    });
+    server.on('error',reject);
+    server.listen(PORT,'127.0.0.1',resolve);
+  });
+}
+function createWindow(){
+  window=new BrowserWindow({
+    width:1440,height:900,minWidth:1000,minHeight:640,title:'Archflow 1.0 · Offline Preview',
+    autoHideMenuBar:true,show:false,backgroundColor:'#f6f3ec',
+    webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false}
+  });
+  window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  window.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==ORIGIN)event.preventDefault();});
+  window.once('ready-to-show',()=>window.show());
+  window.on('closed',()=>window=null);
+  void window.loadURL(ORIGIN);
+}
+if(!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance',()=>{if(window){if(window.isMinimized())window.restore();window.focus();}});
+  app.whenReady().then(async()=>{
+    // Offline edition: block external renderer traffic, but explicit local paired MCP remains supported.
+    session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!local(details.url)}));
+    session.defaultSession.setPermissionRequestHandler((_webContents,_permission,callback)=>callback(false));
+    session.defaultSession.setPermissionCheckHandler(()=>false);
+    if(process.platform==='darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Archflow',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'quit'}]},{label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]}]));
+    else Menu.setApplicationMenu(null);
+    try {await listen();} catch(err){dialog.showErrorBox('Archflow could not start','Port 5198 is already in use or the local runtime could not start. Close other Archflow preview instances and try again.');app.quit();return;}
+    createWindow();
+    app.on('activate',()=>{if(!window)createWindow();});
+  });
+  app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
+  app.on('before-quit',()=>server?.close());
+}

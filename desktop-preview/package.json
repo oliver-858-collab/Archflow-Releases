@@ -1,0 +1,72 @@
+{
+  "name": "archflow-offline-preview",
+  "productName": "Archflow",
+  "version": "1.0.0",
+  "description": "Archflow standalone local browser-engine development preview",
+  "author": "Archflow contributors",
+  "license": "MIT",
+  "private": true,
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "check": "node --check main.cjs && node --check smoke.mjs"
+  },
+  "build": {
+    "appId": "io.github.oliver858collab.archflow.preview",
+    "productName": "Archflow",
+    "artifactName": "Archflow-1.0.0-Offline-Preview-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "package.json",
+      "build-info.json",
+      "LICENSE",
+      "README.md"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime/web",
+        "to": "web",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false,
+      "icon": "icons/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.graphics-design",
+      "identity": null,
+      "hardenedRuntime": false,
+      "notarize": false,
+      "minimumSystemVersion": "13.0.0",
+      "icon": "icons/icon.icns"
+    },
+    "dmg": {
+      "sign": false
+    }
+  }
+}

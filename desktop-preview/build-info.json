@@ -1,0 +1,10 @@
+{
+  "product": "Archflow",
+  "version": "1.0.0",
+  "channel": "development-preview",
+  "shell": "Electron desktop (Chromium + local WebAssembly building-model engine)",
+  "nativeTauri": false,
+  "webRuntime": "Public compiled Archflow 1.0.0 runtime, checksum-pinned from the released Linux offline preview",
+  "inputAsset": "https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-Linux-x64.deb",
+  "inputSha256": "e2865aa72e4d8b35b546bcc351921385d7bb5b50aca674f682abe5d86e148b52"
+}
