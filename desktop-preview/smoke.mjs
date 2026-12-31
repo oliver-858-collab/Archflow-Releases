@@ -11,10 +11,28 @@ const qa=path.resolve('qa');fs.mkdirSync(qa,{recursive:true});
 const saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
 const ORIGIN='http://127.0.0.1:5198';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const apps=new Set(),children=new Set();
+let currentPage,lastStage='initialization';
+function stage(v){lastStage=v;console.log('QA stage:',v);}
+function hardStop(){for(const child of children){try{child.kill('SIGKILL');}catch{}}for(const app of apps){try{app.process().kill('SIGKILL');}catch{}}}
+const watchdog=setTimeout(()=>{console.error('QA absolute timeout at',lastStage);hardStop();process.exit(1);},10*60*1000);
+async function closeApp(app){
+  if(!app)return;
+  let timer; try{await Promise.race([app.close(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('Electron close timeout')),12000))]);}
+  catch(e){try{app.process().kill('SIGKILL');}catch{};throw e;}
+  finally{clearTimeout(timer);apps.delete(app);}
+}
+async function failureEvidence(e){
+  console.error('QA failure at',lastStage, e?.stack||e);
+  if(currentPage)try{await currentPage.screenshot({path:path.join(qa,'failure.png'),timeout:5000});}catch{}
+}
 async function until(fn,description,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await wait(200);}throw new Error('Timed out: '+description);}
 async function start(){
-  const app=await electron.launch({executablePath:exe,args:[],timeout:120000});
-  const page=await app.firstWindow({timeout:120000});
+  stage('launch installed Electron');
+  const app=await electron.launch({executablePath:exe,args:[],timeout:60000}); apps.add(app);
+  stage('Electron launched; wait for window');
+  const page=await app.firstWindow({timeout:60000}); currentPage=page; page.setDefaultTimeout(30000);
+  stage('window open; reload for QA startup settings');
   const external=[];
   page.on('request',r=>{const u=new URL(r.url());if(['http:','https:','ws:','wss:'].includes(u.protocol)&&u.hostname!=='127.0.0.1')external.push(r.url());});
   page.on('pageerror',e=>console.error('PAGE ERROR',e.message));
@@ -23,22 +41,25 @@ async function start(){
     Object.defineProperty(window,'showOpenFilePicker',{value:undefined,configurable:true});
     Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});
   });
-  await page.reload({waitUntil:'domcontentloaded',timeout:120000});
+  await page.reload({waitUntil:'domcontentloaded',timeout:60000}); stage('reloaded; wait for BIM engine');
   await page.getByText('Engine ready',{exact:true}).waitFor({timeout:120000});
-  return {app,page,external};
+  stage('engine ready'); return {app,page,external};
 }
 async function bridge(app,page,mode){
+  stage('locate local bridge');
   const resources=await app.evaluate(({app})=>app.isPackaged?process.resourcesPath:app.getAppPath());
   const packaged=path.join(resources,'web','archflow-ai-bridge.mjs');
   const script=fs.existsSync(packaged)?packaged:path.join(resources,'runtime','web','archflow-ai-bridge.mjs');
   const child=spawn(process.execPath,[script,'--origin',ORIGIN,'--port','47949'],{stdio:['pipe','pipe','pipe']});
+  children.add(child); child.once('exit',()=>children.delete(child));
   const rl=createInterface({input:child.stdout});let seq=0;const pending=new Map();
   child.stderr.on('data',b=>console.error(String(b)));
   rl.on('line',l=>{try{const r=JSON.parse(l);if(pending.has(r.id)){pending.get(r.id)(r);pending.delete(r.id);}}catch{}});
   const rpc=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>reject(new Error('MCP timeout '+method)),60000);pending.set(id,r=>{clearTimeout(timer);resolve(r)});child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');});
   const tool=async(name,args={})=>{const r=await rpc('tools/call',{name,arguments:args});assert.equal(r.result?.isError,false,JSON.stringify(r).slice(0,1000));return JSON.parse(r.result.content[0].text);};
+  stage('initialize local bridge');
   await rpc('initialize',{protocolVersion:'2025-06-18'});
-  const pairing=await tool('archflow_connect');
+  const pairing=await tool('archflow_connect'); stage('pair local bridge in app');
   await page.getByRole('button',{name:'AI Connect',exact:true}).click({timeout:120000});
   assert.equal(await page.getByText('ChatGPT directly',{exact:true}).count(),0,'Personal/direct connection must be absent');
   await page.getByLabel('Temporary pairing code').fill(pairing.code);
@@ -46,7 +67,7 @@ async function bridge(app,page,mode){
   await page.getByRole('button',{name:'Connect project',exact:true}).click();
   await page.getByText('Connected to your project',{exact:true}).waitFor({timeout:40000});
   await page.getByRole('button',{name:'Continue drawing'}).click();
-  return {tool,stop:()=>{child.stdin.end();child.kill();}};
+  stage('local pairing complete'); return {tool,stop:()=>{child.stdin.end();child.kill();children.delete(child);}};
 }
 async function controls(page){
   await page.getByText('Construction',{exact:true}).first().click({timeout:60000});
@@ -60,8 +81,10 @@ async function controls(page){
 let run, connection;
 try {
   run=await start();
+  stage('create new project');
   await run.page.getByRole('button',{name:'New project',exact:true}).first().click({timeout:120000});
   connection=await bridge(run.app,run.page,'review');
+  stage('create reviewed model wall');
   const overview=await connection.tool('archflow_overview');
   const storey=overview.storeys.find(s=>/ground floor/i.test(s.name))??overview.storeys[0];
   assert(storey?.id,'No default storey');
@@ -76,12 +99,15 @@ try {
   const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
   assert.equal(info.version,'1.2.0');
   assert.equal(info.webSourceCommit,'87f690927b2300660c4b8da7c2f8e8aa45f13db2');
+  stage('verify runtime and open construction controls');
   let panel=await controls(run.page);
+  stage('create KES estimate');
   await panel.getByRole('button',{name:'Create KES estimate',exact:true}).click({timeout:60000});
   await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
   panel=run.page.getByTestId('project-controls');
   await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
   assert.match(await panel.innerText(),/KES/);
+  stage('generate 4D schedule and reporting date');
   await panel.getByRole('button',{name:'Generate schedule',exact:true}).click({timeout:60000});
   await run.page.getByRole('dialog').getByRole('button',{name:'Apply',exact:true}).click({timeout:60000});
   if(!await panel.isVisible())await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
@@ -89,6 +115,7 @@ try {
   await until(async()=>(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue())==='2027-01-05','reporting date');
   await run.page.screenshot({path:path.join(qa,'controls.png')});
   // Test actual local file download through the packaged Electron session.
+  stage('save native project');
   await run.app.evaluate(({session},file)=>{
     globalThis.__qaDownloadStatus='pending';
     session.defaultSession.once('will-download',(_event,item)=>{
@@ -106,22 +133,31 @@ try {
   await run.page.screenshot({path:path.join(qa,'model.png')});
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;
-  await run.app.close();run=null;
+  stage('close and restart installed application');
+  await closeApp(run.app);run=null;currentPage=null;
   await wait(400);
   run=await start();
+  stage('reopen saved native project');
   const fileChooser=run.page.waitForEvent('filechooser',{timeout:60000});
   await run.page.getByRole('button',{name:'Open project…',exact:true}).first().click({timeout:60000});
   await (await fileChooser).setFiles(saved);
   connection=await bridge(run.app,run.page,'read');
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1,'Reopened geometry lost');
+  stage('verify saved KES estimate and reporting date');
   panel=await controls(run.page);
   await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
   assert.match(await panel.innerText(),/KES/);
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-05');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   console.log('PASS standalone installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
+} catch(e) {
+  await failureEvidence(e);
+  process.exitCode=1;
 } finally {
-  connection?.stop();
-  await run?.app.close();
+  try{connection?.stop();for(const child of children)child.kill();for(const app of [...apps])await closeApp(app);}
+  catch(e){console.error('QA cleanup failure',e);process.exitCode=1;}
+  finally{hardStop();clearTimeout(watchdog);}
 }
+// Force the QA runner to return even if a failed connection leaves an internal handle open.
+process.exit(process.exitCode||0);
 
