@@ -1,0 +1,202 @@
+name: Archflow 1.2 verified offline installers
+# Public distribution wrapper only, with exact compiled runtime pinned by SHA-256.
+on:
+  push:
+    branches: [desktop-v1.2.0-candidate]
+    paths: ['desktop-preview/build-info.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-1.2.0
+  cancel-in-progress: false
+jobs:
+  build:
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            arch: x64
+          - platform: windows-x64
+            runner: windows-2022
+            arch: x64
+          - platform: macos-apple-silicon
+            runner: macos-15
+            arch: arm64
+          - platform: macos-intel
+            runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: desktop-preview
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      RELEASE_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify platform architecture
+        shell: bash
+        run: |
+          node -e "if(process.arch!=='${{ matrix.arch }}') throw Error('Unexpected runner architecture: '+process.arch)"
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libnotify4 libxtst6 libatspi2.0-0t64
+      - name: Verify and unpack compiled runtime
+        run: python extract_runtime.py
+      - name: Install locked packaging tools
+        run: npm ci --no-audit --no-fund
+      - name: Build full standalone app and installer
+        shell: bash
+        run: |
+          node icons.cjs
+          npm run check
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            npm run dist -- --linux deb --x64
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            npm run dist -- --win nsis --x64
+          elif [[ "$RELEASE_PLATFORM" == macos-apple-silicon ]]; then
+            npm run dist -- --mac dmg --arm64
+          else
+            npm run dist -- --mac dmg --x64
+          fi
+      - name: Install and test actual Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          [[ "${#debs[@]}" == 1 ]]
+          sudo apt-get install -y "./${debs[0]}"
+          exe="$(command -v archflow || true)"
+          if [[ -z "$exe" ]]; then exe=/opt/Archflow/archflow; fi
+          test -x "$exe"
+          dpkg -s archflow-offline-preview | grep -E '^Version: 1\.2\.0'
+          ARCHFLOW_EXECUTABLE="$exe" xvfb-run -a node smoke.mjs
+      - name: Install and test actual Windows setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem dist -Filter '*.exe' -File)
+          if ($installer.Count -ne 1) { throw 'Expected exactly one installer' }
+          $dest = Join-Path $env:RUNNER_TEMP 'archflow-installed'
+          $p = Start-Process -FilePath $installer[0].FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer returned $($p.ExitCode)" }
+          $exe = Join-Path $dest 'Archflow.exe'
+          if (!(Test-Path $exe)) { throw "App not found: $exe" }
+          $env:ARCHFLOW_EXECUTABLE = $exe
+          node smoke.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Installed Windows smoke failed' }
+      - name: Mount and test actual macOS disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          dmgs=(dist/*.dmg)
+          [[ "${#dmgs[@]}" == 1 ]]
+          mount="$RUNNER_TEMP/archflow-mounted"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "${dmgs[0]}"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Archflow.app/Contents/MacOS/Archflow"
+          test -x "$app"
+          ARCHFLOW_EXECUTABLE="$app" node smoke.mjs
+      - name: Collect only verified installer, checksums and QA
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,shutil,os
+          out=pathlib.Path('release');out.mkdir(exist_ok=True)
+          platform=os.environ['RELEASE_PLATFORM']
+          labels={'linux-x64':'Linux-x64.deb','windows-x64':'Windows-x64-Setup.exe','macos-apple-silicon':'macOS-AppleSilicon.dmg','macos-intel':'macOS-Intel.dmg'}
+          label=labels[platform];suffix=pathlib.Path(label).suffix
+          candidates=list(pathlib.Path('dist').glob('*'+suffix))
+          assert len(candidates)==1, candidates
+          name='Archflow-1.2.0-Offline-Preview-'+label
+          shutil.copy2(candidates[0],out/name)
+          with (out/name).open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+          (out/'SHA256SUMS.txt').write_text(sha+'  '+name+'\n')
+          info=json.loads(pathlib.Path('build-info.json').read_text())
+          info.update(platform=platform,verification='Installed or mounted desktop: native wall, KES estimate, 4D reporting date, save/reopen, local reviewed MCP, zero external renderer requests',signed=False,notarized=False,installer=name,installerSha256=sha)
+          (out/'BUILD-INFO.json').write_text(json.dumps(info,indent=2)+'\n')
+          for v in ('model','controls'):
+            if pathlib.Path('qa',v+'.png').exists():shutil.copy2(pathlib.Path('qa',v+'.png'),out/('QA-'+v+'.png'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archflow-1.2.0-${{ matrix.platform }}-verified-candidate
+          path: desktop-preview/release/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archflow-1.2.0-${{ matrix.platform }}-failure-evidence
+          path: desktop-preview/qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+  publish:
+    needs: build
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archflow-1.2.0-*-verified-candidate
+          path: verified
+      - name: Validate candidates and publish versioned prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib,json,hashlib,shutil
+          out=pathlib.Path('release');out.mkdir()
+          infos=[];lines=[]
+          for p in sorted(pathlib.Path('verified').glob('*/BUILD-INFO.json')):
+            info=json.loads(p.read_text());src=p.parent/info['installer']
+            assert src.is_file() and src.name.startswith('Archflow-1.2.0-Offline-Preview-')
+            with src.open('rb') as f: h=hashlib.file_digest(f,'sha256').hexdigest()
+            assert h==info['installerSha256']
+            shutil.copy2(src,out/src.name);infos.append(info);lines.append(h+'  '+src.name)
+          if not infos: raise SystemExit('No verified platform candidates; nothing published')
+          assert len({i['platform'] for i in infos})==len(infos)
+          assert len({i['inputSha256'] for i in infos})==1
+          (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n')
+          (out/'BUILD-INFO.json').write_text(json.dumps(infos,indent=2)+'\n')
+          present=', '.join(i['platform'] for i in infos)
+          notes=f'''# Archflow 1.2.0 standalone offline development preview
+
+          Verified packages: {present}. Unlisted platforms have not passed the installer-level checks and are not published.
+
+          Bundled Electron/Chromium and the local WebAssembly BIM engine: no separately installed web browser, Python, hosted renderer or development server is required for core modelling. This is not the native Tauri engine. Install the package matching your OS and processor. For Linux (Debian-family amd64) use `sudo apt install ./Archflow-1.2.0-Offline-Preview-Linux-x64.deb`, then open Archflow from your applications menu; Windows use Setup; macOS mount the DMG and copy Archflow to Applications.
+
+          Includes the tested Archflow 1.2 interiors, roofing, camera, documentation and 4D/5D project controls updates. Each published platform passed actual installed/mounted model creation, KES estimate, reporting-date save/reopen and local MCP tests. Actual spending is not recorded. Optional MCP requires Node 22+ and explicit pairing. Rates and tax are user inputs.
+
+          Unsigned development preview; macOS is not notarized. Verify SHA256SUMS.txt, keep backups, and independently check technical outputs. Existing Linux 1.0 browser preview uses a separate profile: save your work as .af before changing app. No automatic updates. Required upstream notices are included. The private development source and owner-only connection are not included.'''
+          pathlib.Path('notes.md').write_text('\n'.join(a.strip() for a in notes.splitlines())+'\n')
+          PY
+          # Preserve a previously published version; no overwrite or forced tag move.
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            echo 'v1.2.0 already exists; do not overwrite' >&2; exit 1
+          fi
+          gh release create v1.2.0 release/* --target "$GITHUB_SHA" --prerelease --title "Archflow 1.2 – Standalone Desktop Development Preview" --notes-file notes.md
