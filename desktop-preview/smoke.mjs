@@ -200,14 +200,9 @@ try {
   await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-06',{timeout:60000});
   await panel.getByLabel('Construction reporting date',{exact:true}).press('Tab');
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
-  await run.page.keyboard.press('Escape');
-  if(await panel.isVisible()) {
-    const close=run.page.getByRole('button',{name:'Close',exact:true}).last();
-    if(await close.isVisible())await close.click();
-  }
-  await panel.waitFor({state:'hidden',timeout:10000});
-  // Invoke the real keyboard shortcut with focus on a non-editable toolbar control,
-  // not a modal/input where Archflow intentionally disables command shortcuts.
+  // Project controls is a split view, not a modal. Focus the existing model
+  // Plan pane to exit the date field before invoking the actual shortcut.
+  await run.page.locator('.view-tab').filter({hasText:/^Plan/}).first().click();
   const saveButton=run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first();
   await saveButton.focus();
   console.log('Ctrl+S focus:',await run.page.evaluate(()=>({tag:document.activeElement?.tagName,title:document.activeElement?.getAttribute('title')})));

@@ -64,3 +64,5 @@ echo 'PASS clean Debian offline install and full desktop workflow'
 # Electron 45 origin-scoped native file checks may omit WebContents.
 
 # Close the project-controls dialog before exercising the actual Ctrl+S shortcut.
+
+# Project controls is a split view: focus the Plan pane for the Ctrl+S shortcut.
