@@ -85,8 +85,10 @@ async function failureEvidence(e){
 async function until(fn,description,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await wait(200);}throw new Error('Timed out: '+description);}
 async function start(){
   stage('launch installed Electron');
-  const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;delete env.NODE_OPTIONS;delete env.NODE_PATH;
+  const env={...process.env,ARCHFLOW_QA_FILE_PERMISSION:'1'};delete env.ELECTRON_RUN_AS_NODE;delete env.NODE_OPTIONS;delete env.NODE_PATH;
   const app=await electron.launch({executablePath:exe,args:[],env,timeout:60000}); apps.add(app);
+  app.process().stdout?.on('data', b=>console.log('Electron:',String(b)));
+  app.process().stderr?.on('data', b=>{if(String(b).includes('File-system check'))console.log('Electron:',String(b))});
   stage('Electron launched; wait for window');
   const page=await app.firstWindow({timeout:60000}); currentPage=page; page.setDefaultTimeout(30000);
   stage('window open; reload for QA startup settings');

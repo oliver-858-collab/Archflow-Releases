@@ -69,16 +69,24 @@ else {
     session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!local(details.url)}));
     // Only trusted packaged app file picker permissions; deny all others.
     const fromApp=(contents,origin)=>{
-      try { return !!window && contents===window.webContents &&
-        new URL(contents.getURL()).origin===ORIGIN &&
+      // Electron 45's file-handle permission checks are origin-scoped and
+      // can legitimately provide null WebContents. The single app's window
+      // must still be on its exact offline origin; a supplied different
+      // WebContents, missing origin, or any remote origin is always denied.
+      try { return !!window && !window.isDestroyed() &&
+        (contents==null || contents===window.webContents) &&
+        new URL(window.webContents.getURL()).origin===ORIGIN &&
         new URL(origin).origin===ORIGIN; } catch { return false; }
     };
     session.defaultSession.setPermissionRequestHandler((contents,permission,callback,details)=>{
       callback(permission==='fileSystem' && fromApp(contents,details?.requestingUrl) &&
         details?.isDirectory!==true && ['readable','writable'].includes(details?.fileAccessType));
     });
-    session.defaultSession.setPermissionCheckHandler((contents,permission,origin,details)=>
-      permission==='fileSystem' && fromApp(contents,origin) && details?.isDirectory!==true);
+    session.defaultSession.setPermissionCheckHandler((contents,permission,origin,details)=>{
+      const allow=permission==='fileSystem' && fromApp(contents,origin) && details?.isDirectory!==true;
+      if(process.env.ARCHFLOW_QA_FILE_PERMISSION==='1' && permission==='fileSystem') console.info('File-system check', {allow, hasContents:contents!=null, localOrigin:origin===ORIGIN, directory:details?.isDirectory});
+      return allow;
+    });
     if(process.platform==='darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Archflow',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'quit'}]},{label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]}]));
     else Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Archflow',submenu:[{role:'about'},{role:'quit'}]},{label:'Help',submenu:[{label:'Local AI bridge setup (optional)',click:()=>dialog.showMessageBox(window,{type:'info',title:'Optional local AI bridge',message:'Archflow includes its own Node.js runtime. No npm, Codex, or separate Node installation is required.',detail:'Configure any compatible local MCP client using archflow-mcp (no arguments). If your system already uses that name, use the installed helper at '+path.join(path.dirname(process.resourcesPath),'archflow-mcp')+'. Then pair from AI Connect. The browser-oriented Download AI bridge instructions are unnecessary on this desktop package. No AI client is required for drawing or modelling.'})}]}]));
     try {

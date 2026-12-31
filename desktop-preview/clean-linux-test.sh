@@ -60,3 +60,5 @@ echo 'PASS clean Debian offline install and full desktop workflow'
 # Native Save and Save As use the actual system picker in smoke.mjs.
 
 # Real GUI QA waits for the GTK location field before typing.
+
+# Electron 45 origin-scoped native file checks may omit WebContents.
