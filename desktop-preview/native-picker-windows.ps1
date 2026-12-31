@@ -25,28 +25,28 @@ $buttonCondition=$c::new($p::ControlTypeProperty,[System.Windows.Automation.Cont
 $deadline=[DateTime]::UtcNow.AddSeconds(40)
 $chosen=$null
 while([DateTime]::UtcNow -lt $deadline){
- $matches=@()
+ $candidates=@()
  $visible=@([NativePicker]::List() | Where-Object {$_.Visible -and ($_.Title -match '(?i)^(save( as| file| a file)?|choose a file|choose file)\.?$' -or (($_.Pid -eq $ProcessId -or $_.OwnerPid -eq $ProcessId) -and $_.Class -eq '#32770'))})
  foreach($w in $visible){
   try{
    $dialog=$p::FromHandle([IntPtr]$w.Handle)
    $edits=@($dialog.FindAll($scope::Descendants,$editCondition) | Where-Object {$_.Current.AutomationId -eq '1001' -or $_.Current.Name -match '(?i)^file name:?$'})
    $buttons=@($dialog.FindAll($scope::Descendants,$buttonCondition) | Where-Object {$_.Current.Name -eq 'Save' -or ($_.Current.AutomationId -eq '1' -and $_.Current.Name -match '(?i)save')})
-   if($edits.Count -eq 1 -and $buttons.Count -eq 1){$matches+=@([pscustomobject]@{Window=$w; Edit=$edits[0]; Button=$buttons[0]})}
+   if($edits.Count -eq 1 -and $buttons.Count -eq 1){$candidates+=@([pscustomobject]@{Window=$w; Edit=$edits[0]; Button=$buttons[0]})}
   }catch{Write-Output ('Inspect candidate: '+$w.Title+' '+$_.Exception.Message)}
  }
- if($matches.Count -gt 1){
+ if($candidates.Count -gt 1){
   Write-Output ('Native Save As candidates, foreground HWND '+[NativePicker]::Foreground())
-  $matches | ForEach-Object { $_.Window } | Format-Table Handle,Title,Class,Visible,Pid,OwnerPid -AutoSize | Out-String | Write-Output
-  $foreground=@($matches | Where-Object {$_.Window.Handle -eq [NativePicker]::Foreground() -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
-  if($foreground.Count -eq 1){$matches=$foreground}
+  foreach($candidate in $candidates){$w=$candidate.Window;Write-Output ('HWND '+$w.Handle+' title '+$w.Title+' class '+$w.Class+' PID '+$w.Pid+' owner '+$w.OwnerPid)}
+  $foreground=@($candidates | Where-Object {$_.Window.Handle -eq [NativePicker]::Foreground() -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
+  if($foreground.Count -eq 1){$candidates=$foreground}
   else {
-   $exact=@($matches | Where-Object {$_.Window.Class -eq '#32770' -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
-   if($exact.Count -eq 1){$matches=$exact}
+   $exact=@($candidates | Where-Object {$_.Window.Class -eq '#32770' -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
+   if($exact.Count -eq 1){$candidates=$exact}
    else { throw 'Ambiguous Save As candidates; no unique foreground or native titled Save As window' }
   }
  }
- if($matches.Count -eq 1){$chosen=$matches[0];break}
+ if($candidates.Count -eq 1){$chosen=$candidates[0];break}
  Start-Sleep -Milliseconds 300
 }
 if(!$chosen){[NativePicker]::List() | Where-Object {$_.Visible -or $_.Pid -eq $ProcessId -or $_.OwnerPid -eq $ProcessId} | Format-Table Handle,Title,Class,Visible,Pid,OwnerPid -AutoSize | Out-String | Write-Output;throw 'Actual Windows Save As dialog with File name and Save controls was not found'}
@@ -55,5 +55,6 @@ $chosen.Edit.SetFocus()
 $chosen.Edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
 $chosen.Button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 Write-Output 'Native Windows picker submitted the exact path.'
+
 
 
