@@ -3,7 +3,7 @@ name: Archflow 1.2 installer QA retry
 on:
   push:
     branches: [desktop-v1.2.0-candidate]
-    paths: ['.github/workflows/build-standalone-1.2-retry.yml', 'desktop-preview/smoke.mjs']
+    paths: ['desktop-preview/smoke.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,18 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux-x64
-            runner: ubuntu-24.04
-            arch: x64
           - platform: windows-x64
             runner: windows-2022
             arch: x64
           - platform: macos-apple-silicon
             runner: macos-15
             arch: arm64
-          - platform: macos-intel
-            runner: macos-15-intel
-            arch: x64
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -168,42 +162,45 @@ jobs:
         with:
           pattern: archflow-1.2.0-*-verified-candidate
           path: verified
-      - name: Validate candidates and publish versioned prerelease
+      - name: Validate and append only newly verified installers
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
+          gh release view v1.2.0 --json assets,body,isPrerelease > current.json
           python3 - <<'PY'
-          import pathlib,json,hashlib,shutil
+          import pathlib,json,hashlib,shutil,re
+          current=json.loads(pathlib.Path('current.json').read_text())
+          assert current['isPrerelease'], 'Expected 1.2.0 development preview'
+          names={a['name'] for a in current['assets']}
+          assert 'Archflow-1.2.0-Offline-Preview-Linux-x64.deb' in names
+          assert 'Archflow-1.2.0-Offline-Preview-macOS-Intel.dmg' in names
           out=pathlib.Path('release');out.mkdir()
-          infos=[];lines=[]
+          known={'windows-x64':'Archflow-1.2.0-Offline-Preview-Windows-x64-Setup.exe','macos-apple-silicon':'Archflow-1.2.0-Offline-Preview-macOS-AppleSilicon.dmg'}
+          new=[]
           for p in sorted(pathlib.Path('verified').glob('*/BUILD-INFO.json')):
             info=json.loads(p.read_text());src=p.parent/info['installer']
-            assert src.is_file() and src.name.startswith('Archflow-1.2.0-Offline-Preview-')
-            with src.open('rb') as f: h=hashlib.file_digest(f,'sha256').hexdigest()
+            plat=info['platform']
+            assert known.get(plat)==src.name and src.is_file()
+            assert info['inputSha256']=='4a3f8d71da06cc8a41a0174a7854a6fd74c7fbd71e17df745dcb1742f914daf8'
+            assert info['webSourceCommit']=='87f690927b2300660c4b8da7c2f8e8aa45f13db2'
+            with src.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
             assert h==info['installerSha256']
-            shutil.copy2(src,out/src.name);infos.append(info);lines.append(h+'  '+src.name)
-          if not infos: raise SystemExit('No verified platform candidates; nothing published')
-          assert len({i['platform'] for i in infos})==len(infos)
-          assert len({i['inputSha256'] for i in infos})==1
-          (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n')
-          (out/'BUILD-INFO.json').write_text(json.dumps(infos,indent=2)+'\n')
-          present=', '.join(i['platform'] for i in infos)
-          notes=f'''# Archflow 1.2.0 standalone offline development preview
-
-          Verified packages: {present}. Unlisted platforms have not passed the installer-level checks and are not published.
-
-          Bundled Electron/Chromium and the local WebAssembly BIM engine: no separately installed web browser, Python, hosted renderer or development server is required for core modelling. This is not the native Tauri engine. Install the package matching your OS and processor. For Linux (Debian-family amd64) use `sudo apt install ./Archflow-1.2.0-Offline-Preview-Linux-x64.deb`, then open Archflow from your applications menu; Windows use Setup; macOS mount the DMG and copy Archflow to Applications.
-
-          Includes the tested Archflow 1.2 interiors, roofing, camera, documentation and 4D/5D project controls updates. Each published platform passed actual installed/mounted model creation, KES estimate, reporting-date save/reopen and local MCP tests. Actual spending is not recorded. Optional MCP requires Node 22+ and explicit pairing. Rates and tax are user inputs.
-
-          Unsigned development preview; macOS is not notarized. Verify SHA256SUMS.txt, keep backups, and independently check technical outputs. Existing Linux 1.0 browser preview uses a separate profile: save your work as .af before changing app. No automatic updates. Required upstream notices are included. The private development source and owner-only connection are not included.'''
-          pathlib.Path('notes.md').write_text('\n'.join(a.strip() for a in notes.splitlines())+'\n')
+            if src.name in names:continue
+            files=[src.name,f'SHA256SUMS-{plat}.txt',f'BUILD-INFO-{plat}.json']
+            assert not set(files)&names, 'Existing release assets must not be overwritten'
+            shutil.copy2(src,out/files[0])
+            (out/files[1]).write_text(h+'  '+src.name+'\n')
+            (out/files[2]).write_text(json.dumps(info,indent=2)+'\n')
+            new.append(plat);names.update(files)
+          if not new:raise SystemExit('No new verified platform candidates; nothing published')
+          allplats=['linux-x64','macos-intel']+[p for p,n in known.items() if n in names]
+          notes=current['body']
+          notes=re.sub(r'Verified packages: [^.]+\.', 'Verified packages: '+', '.join(allplats)+'.',notes,count=1)
+          notes+='\n\nAdditional platform checksums and build metadata are supplied in the separate platform-specific SHA256SUMS and BUILD-INFO files. Preserve the originals for Linux and Intel Mac.'
+          pathlib.Path('notes.md').write_text(notes+'\n')
+          print('Verified to append: '+', '.join(new))
           PY
-          # Preserve a previously published version; no overwrite or forced tag move.
-          if gh release view v1.2.0 >/dev/null 2>&1; then
-            echo 'v1.2.0 already exists; do not overwrite' >&2; exit 1
-          fi
-          gh release create v1.2.0 release/* --target "$GITHUB_SHA" --prerelease --title "Archflow 1.2 – Standalone Desktop Development Preview" --notes-file notes.md
-
+          gh release upload v1.2.0 release/*
+          gh release edit v1.2.0 --notes-file notes.md
