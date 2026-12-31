@@ -32,10 +32,29 @@ async function nativeFileDialog(action,kind,file){
     }catch{}return false;
   },'real system '+kind+' dialog',30000);
   xdo('windowfocus','--sync',chooser);
-  xdo('key','ctrl+l');
-  xdo('key','ctrl+a');
-  xdo('type','--clearmodifiers',file);
-  xdo('key','Return');
+  const alive=()=>{try{return xdo('search','--onlyvisible','--name',kind==='save'?'^(Save|Choose|Select)':'^(Open|Choose|Select)').trim().split(/\s+/).includes(chooser)}catch{return false}};
+  console.log('Picker geometry:',xdo('getwindowgeometry','--shell',chooser),'Focus:',xdo('getwindowfocus'));
+  // GTK needs time to create its location entry. In a save chooser the Name
+  // field already has focus, so enter the absolute path there directly.
+  await wait(350);
+  if(kind==='open'){xdo('key','ctrl+l');await wait(350);}
+  xdo('key','ctrl+a');await wait(120);
+  xdo('type','--clearmodifiers','--delay','15',file);
+  await wait(350);xdo('key','Return');
+  await wait(1000);
+  if(alive()){
+    console.log('Picker still visible, affirming the selected file');
+    xdo('windowfocus','--sync',chooser);
+    xdo('key',kind==='save'?'alt+s':'alt+o');await wait(800);
+  }
+  if(alive()){
+    xdo('key','Return');await wait(700);
+  }
+  if(alive()){
+    try{execFileSync('import',['-window','root',path.join(qa,'native-picker.png')],{timeout:5000});}catch{}
+    throw Error('System '+kind+' file picker remained open');
+  }
+  console.log('Native picker accepted selection:',kind);
   await clicked;
 }
 const apps=new Set(),children=new Set();
@@ -61,6 +80,7 @@ async function quitSavedApp(app){
 async function failureEvidence(e){
   console.error('QA failure at',lastStage, e?.stack||e);
   if(currentPage)try{console.log('QA visible UI:',(await currentPage.locator('body').innerText({timeout:5000})).slice(-12000));await currentPage.screenshot({path:path.join(qa,'failure.png'),timeout:5000});}catch{}
+  if(fs.existsSync(path.join(qa,'native-picker.png')))fs.copyFileSync(path.join(qa,'native-picker.png'),path.join(qa,'failure.png'));
 }
 async function until(fn,description,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await wait(200);}throw new Error('Timed out: '+description);}
 async function start(){
@@ -172,6 +192,7 @@ try {
   await nativeFileDialog(()=>run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click(),'save',saved);
   await until(()=>fs.existsSync(saved)&&fs.statSync(saved).size>1000,'native AF write',60000);
   assert.equal(fs.readFileSync(saved).subarray(0,2).toString(),'PK');
+  console.log('Native project file confirmed, bytes:',fs.statSync(saved).size);
   const original=fs.readFileSync(saved);
   panel=await controls(run.page);
   await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-06',{timeout:60000});
