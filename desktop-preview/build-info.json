@@ -1,17 +1,19 @@
 {
   "product": "Archflow",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "channel": "development-preview",
   "shell": "Electron standalone (bundled Chromium + local WebAssembly BIM engine)",
   "nativeTauri": false,
-  "webSourceCommit": "686c53ebc551c4ef02c6a3af0b5ee22897870055",
-  "inputAsset": "https://github.com/oliver-858-collab/Archflow-Releases/releases/download/runtime-v1.5.0/Archflow-1.5.0-Offline-Runtime.zip",
-  "inputSha256": "9a2519fbb90780da848133f9a10f024413afdef9c8dcf69e4645292b287b53c8",
-  "runtimeBuildCommit": "686c53ebc551c4ef02c6a3af0b5ee22897870055",
-  "webRuntimeVersion": "1.5.0",
+  "webSourceCommit": "0e13f433f5095363c2f94e4e2e148b39a0266089",
+  "inputAsset": "https://github.com/oliver-858-collab/Archflow-Releases/releases/download/runtime-v1.5.1/Archflow-1.5.1-Offline-Runtime.zip",
+  "inputSha256": "52ce30786f4d1d52b05c8323410102b0233af351a3166202d00451fd40ebaa77",
+  "runtimeBuildCommit": "0e13f433f5095363c2f94e4e2e148b39a0266089",
+  "webRuntimeVersion": "1.5.1",
   "nodeRuntime": {
     "version": "v22.24.0",
     "archive": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz",
     "sha256": "d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2"
-  }
+  },
+  "engineVersion": "1.5.0",
+  "engineSourceCommit": "686c53ebc551c4ef02c6a3af0b5ee22897870055"
 }
