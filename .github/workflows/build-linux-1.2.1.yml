@@ -76,12 +76,12 @@ jobs:
           cp clean-linux-test.sh smoke.mjs clean-harness/
           cp -a node_modules/playwright-core clean-harness/node_modules/
           docker build --tag archflow-debian-clean:1.2.1 clean-image
-      - name: Clean Debian launch and complete offline workflow, no developer environment
+      - name: Clean Debian offline DEB install and complete workflow, no developer environment
         shell: bash
         run: |
           docker run --name archflow-debian-clean --network none --cap-add SYS_ADMIN --security-opt seccomp=unconfined --shm-size=1g \
             --mount type=bind,source="$PWD/clean-harness",target=/qa,readonly archflow-debian-clean:1.2.1 \
-            bash -ec 'apt-get -y --no-download --reinstall install /tmp/archflow.deb; runuser -u archflowqa -- env -i HOME=/home/archflowqa USER=archflowqa LOGNAME=archflowqa PATH=/usr/bin:/bin LANG=C.UTF-8 xvfb-run -a bash /qa/clean-linux-test.sh'
+            bash -ec 'dpkg --remove archflow-offline-preview; dpkg -i /tmp/archflow.deb; test -z "$(dpkg --audit)"; runuser -u archflowqa -- env -i HOME=/home/archflowqa USER=archflowqa LOGNAME=archflowqa PATH=/usr/bin:/bin LANG=C.UTF-8 xvfb-run -a bash /qa/clean-linux-test.sh'
           mkdir -p qa-clean
           docker cp archflow-debian-clean:/home/archflowqa/qa/. qa-clean/
       - name: Collect verified DEB, SHA and test evidence
@@ -150,3 +150,4 @@ jobs:
           Actual Ubuntu and clean Debian offline smoke passed: normal window launch, bundled bridge, native wall, KES estimate, 4D reporting date, .af save/restart/reopen. Standard OS graphics libraries are still required. Development preview, unsigned. Keep backups. Your Windows and Mac downloads remain at v1.2.0; web app unchanged.
           NOTES
           gh release create v1.2.1-linux Archflow-1.2.1-Offline-Preview-Linux-x64.deb SHA256SUMS.txt BUILD-INFO.json QA-model.png QA-controls.png --target "$GITHUB_SHA" --title "Archflow 1.2.1 Linux offline patch" --notes-file notes.md --prerelease
+
