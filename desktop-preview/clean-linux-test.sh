@@ -66,3 +66,5 @@ echo 'PASS clean Debian offline install and full desktop workflow'
 # Close the project-controls dialog before exercising the actual Ctrl+S shortcut.
 
 # Project controls is a split view: focus the Plan pane for the Ctrl+S shortcut.
+
+# Verify reopened file through persisted native recent-project handle after restart.

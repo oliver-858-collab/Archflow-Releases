@@ -217,7 +217,11 @@ try {
   await wait(400);
   run=await start();
   stage('reopen saved native project');
-  await nativeFileDialog(()=>run.page.getByRole('button',{name:'Open project…',exact:true}).first().click({timeout:60000}),'open',saved);
+  // Exercise the user's real Recent Projects card after restarting; it must
+  // reopen the native .af through the persisted desktop file handle.
+  await run.page.getByTestId('recent-project-card').filter({hasText:'Synthetic-Archflow-Desktop-QA'}).first().click({timeout:60000});
+  await run.page.getByRole('button',{name:'AI Connect',exact:true}).waitFor({timeout:30000});
+  console.log('PASS native handle reopened from actual Recent Projects card');
   connection=await bridge(run.app,run.page,'read');
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1,'Reopened geometry lost');
   stage('verify saved KES estimate and reporting date');
