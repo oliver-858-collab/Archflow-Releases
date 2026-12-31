@@ -5,7 +5,7 @@ info=json.loads((BASE/'build-info.json').read_text())
 target=BASE/'runtime'/'web'
 archive=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else BASE/'runtime'/'public-runtime.zip'
 archive.parent.mkdir(parents=True,exist_ok=True)
-assert info['version']=='1.5.0' and info['webRuntimeVersion']=='1.5.0'
+assert info['version']=='1.5.1' and info['webRuntimeVersion']=='1.5.1'
 assert info['inputAsset'].startswith('https://'), 'Runtime must be public HTTPS'
 assert len(info['inputSha256'])==64, 'Missing pinned archive SHA-256'
 if not archive.exists():
@@ -18,6 +18,7 @@ seen=set();bad={'.af','.lapin','.map','.pdb','.cs','.ts','.tsx','.jsx','.rs','.p
 with zipfile.ZipFile(archive) as z:
     manifest=json.loads(z.read('desktop-runtime-manifest.json'))
     assert manifest['version']==info['webRuntimeVersion'] and manifest['webSourceCommit']==info['webSourceCommit']
+    assert manifest['engineVersion']==info['engineVersion'] and manifest['engineSourceCommit']==info['engineSourceCommit']
     rows=manifest['files']; expected={e['path']:e for e in rows}
     assert len(rows)==len(expected)>100
     assert len(z.infolist())==len(expected)+1

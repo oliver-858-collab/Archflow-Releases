@@ -5,7 +5,7 @@ printf 'Clean OS: '; . /etc/os-release; echo "$PRETTY_NAME"
 for cmd in node npm npx codex chromium google-chrome; do
   if command -v "$cmd" >/dev/null; then echo "Unexpected system dependency: $cmd"; exit 1; fi
 done
-test "$(dpkg-query -W -f='${Version}' archflow-offline-preview)" = 1.5.0
+test "$(dpkg-query -W -f='${Version}' archflow-offline-preview)" = 1.5.1
 test -x /usr/bin/archflow-desktop
 test -x /usr/bin/archflow-node
 test -x /usr/bin/archflow-mcp

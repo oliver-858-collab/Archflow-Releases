@@ -196,9 +196,31 @@ try {
 
   // Verify the public package is the exact approved 1.2 runtime and use its new UI.
   const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
-  assert.equal(info.version,'1.5.0');
-  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.5.0');
-  assert.equal(info.webSourceCommit,'686c53ebc551c4ef02c6a3af0b5ee22897870055');
+  assert.equal(info.version,'1.5.1');
+  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.5.1');
+  assert.equal(info.webSourceCommit,'0e13f433f5095363c2f94e4e2e148b39a0266089');
+  assert.equal(info.engineVersion,'1.5.0');
+  assert.equal(info.engineSourceCommit,'686c53ebc551c4ef02c6a3af0b5ee22897870055');
+  stage('verify installed Archflow version and automatic asset display preference');
+  await run.page.locator('.help-menu > button').click();
+  await run.page.getByRole('menuitem',{name:'About Archflow…'}).click();
+  let about=run.page.getByRole('dialog',{name:'About Archflow'});
+  await about.getByText('1.5.1',{exact:true}).waitFor({timeout:30000});
+  await about.getByText('Geometry engine 1.5.0',{exact:true}).waitFor({timeout:30000});
+  await about.getByRole('button',{name:'Close',exact:true}).click();
+  const viewTab=run.page.locator('button[data-tab="view"]');
+  if(await viewTab.isVisible())await viewTab.click();else{
+    await run.page.getByTestId('tabs-more').click();await run.page.getByRole('menuitem',{name:'View',exact:true}).click();
+  }
+  const qualityTool=run.page.locator('[data-tip-tool="view.displayQuality"]').first();
+  await qualityTool.click({timeout:30000});
+  const toggle=run.page.getByLabel('Automatically simplify heavy asset display');
+  await toggle.waitFor({timeout:30000});assert(await toggle.isChecked(),'Smart assets should default on');
+  await toggle.uncheck();assert.equal(await run.page.evaluate(()=>localStorage.getItem('archflow.smartAssetDisplay')),'off');
+  await toggle.check();assert.equal(await run.page.evaluate(()=>localStorage.getItem('archflow.smartAssetDisplay')),'on');
+  await run.page.screenshot({path:path.join(qa,'smart-assets.png')});
+  await run.page.getByRole('dialog',{name:'Display quality'}).getByRole('button',{name:'Close',exact:true}).last().click();
+  console.log('PASS installed application 1.5.1, geometry engine 1.5.0 and smart asset setting');
   stage('verify runtime and open construction controls');
   let panel=await controls(run.page);
   stage('create KES estimate');
@@ -264,7 +286,7 @@ try {
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;await quitSavedApp(run.app);run=null;currentPage=null;
-  console.log('PASS 1.5.0 bundled Node / installed desktop: created one real native wall and imported split glTF from local folder, timed autosave checkpoint, saved AF via actual native dialog, overwrote same AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
+  console.log('PASS 1.5.1 bundled Node / installed desktop: created one real native wall and imported split glTF from local folder, timed autosave checkpoint, saved AF via actual native dialog, overwrote same AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } catch(e) {
   await failureEvidence(e);
   process.exitCode=1;
