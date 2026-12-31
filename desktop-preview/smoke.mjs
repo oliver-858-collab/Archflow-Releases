@@ -81,7 +81,14 @@ async function bridge(app,page,mode){
 async function controls(page){
   const existing=page.getByTestId('project-controls');
   if(await existing.isVisible()){await existing.getByRole('heading',{name:'4D · Construction programme'}).waitFor({timeout:60000});return existing;}
-  await page.getByText('Construction',{exact:true}).filter({visible:true}).first().click({timeout:60000});
+  const tab = page.locator('button[data-tab="construction"]');
+  if(await tab.isVisible()) await tab.click({timeout:60000});
+  else {
+    // The responsive ribbon collapses non-priority tabs under More on smaller displays.
+    await page.getByTestId('tabs-more').click({timeout:60000});
+    await page.getByRole('menuitem',{name:'Construction',exact:true}).click({timeout:60000});
+    await tab.waitFor({timeout:60000});
+  }
   const expand=page.getByRole('button',{name:'Expand Estimate panel',exact:true});
   if(await expand.isVisible())await expand.click();
   await page.getByRole('button',{name:'Project controls',exact:true}).click({timeout:60000});
