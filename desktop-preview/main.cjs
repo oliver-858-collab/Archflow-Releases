@@ -5,7 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const PORT = 5198;
 const ORIGIN = 'http://127.0.0.1:' + PORT;
-const WEB = app.isPackaged ? path.join(process.resourcesPath,'web') : path.join(__dirname,'runtime','web');
+const WEB = path.resolve(process.resourcesPath,'web');
+const NODE = path.resolve(process.resourcesPath,'node','bin','node');
+const BRIDGE = path.resolve(process.resourcesPath,'desktop-bridge.mjs');
 const MIME = {'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff','.ico':'image/x-icon','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
 let server, window;
 app.commandLine.appendSwitch('disable-background-networking');
@@ -49,7 +51,7 @@ function listen() {
 }
 function createWindow(){
   window=new BrowserWindow({
-    width:1440,height:900,minWidth:1000,minHeight:640,title:'Archflow 1.2 · Offline Preview',
+    width:1440,height:900,minWidth:1000,minHeight:640,title:'Archflow '+app.getVersion()+' · Offline Preview',
     autoHideMenuBar:true,show:false,backgroundColor:'#f6f3ec',
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false}
   });
@@ -68,8 +70,18 @@ else {
     session.defaultSession.setPermissionRequestHandler((_webContents,_permission,callback)=>callback(false));
     session.defaultSession.setPermissionCheckHandler(()=>false);
     if(process.platform==='darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Archflow',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'quit'}]},{label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]}]));
-    else Menu.setApplicationMenu(null);
-    try {await listen();} catch(err){dialog.showErrorBox('Archflow could not start','Port 5198 is already in use or the local runtime could not start. Close other Archflow preview instances and try again.');app.quit();return;}
+    else Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Archflow',submenu:[{role:'about'},{role:'quit'}]},{label:'Help',submenu:[{label:'Local AI bridge setup (optional)',click:()=>dialog.showMessageBox(window,{type:'info',title:'Optional local AI bridge',message:'Archflow includes its own Node.js runtime. No npm, Codex, or separate Node installation is required.',detail:'Configure any compatible local MCP client using archflow-mcp (no arguments). If your system already uses that name, use the installed helper at '+path.join(path.dirname(process.resourcesPath),'archflow-mcp')+'. Then pair from AI Connect. The browser-oriented Download AI bridge instructions are unnecessary on this desktop package. No AI client is required for drawing or modelling.'})}]}]));
+    try {
+      for(const entry of [path.join(WEB,'index.html'),path.join(WEB,'desktop-runtime-manifest.json'),NODE,BRIDGE]){
+        if(!fs.statSync(entry).isFile())throw new Error('Missing installed file: '+entry);
+      }
+      await listen();
+    } catch(err){
+      dialog.showErrorBox('Archflow could not start', err.code==='EADDRINUSE'
+        ? 'Another process is using the local Archflow port 5198. Close the other application and start Archflow again.'
+        : 'The installed Archflow runtime could not start. Reinstall the official Linux package. '+String(err.message));
+      app.quit();return;
+    }
     createWindow();
     app.on('activate',()=>{if(!window)createWindow();});
   });

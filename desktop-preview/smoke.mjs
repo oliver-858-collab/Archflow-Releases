@@ -2,12 +2,16 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {_electron as electron} from 'playwright-core';
 const exe=process.env.ARCHFLOW_EXECUTABLE;
+const bundledNode=process.env.ARCHFLOW_NODE;
+const bundledMcp=process.env.ARCHFLOW_MCP;
+assert(bundledNode&&bundledMcp,'Both installed helper paths required');
+assert.equal(execFileSync(bundledNode,['--version'],{encoding:'utf8'}).trim(),'v22.24.0');
 assert(exe,'ARCHFLOW_EXECUTABLE is required');
-const qa=path.resolve('qa');fs.mkdirSync(qa,{recursive:true});
+const qa=path.resolve(process.env.ARCHFLOW_QA_DIR||'qa');fs.mkdirSync(qa,{recursive:true});
 const saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
 const ORIGIN='http://127.0.0.1:5198';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -38,7 +42,8 @@ async function failureEvidence(e){
 async function until(fn,description,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await wait(200);}throw new Error('Timed out: '+description);}
 async function start(){
   stage('launch installed Electron');
-  const app=await electron.launch({executablePath:exe,args:[],timeout:60000}); apps.add(app);
+  const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;delete env.NODE_OPTIONS;delete env.NODE_PATH;
+  const app=await electron.launch({executablePath:exe,args:[],env,timeout:60000}); apps.add(app);
   stage('Electron launched; wait for window');
   const page=await app.firstWindow({timeout:60000}); currentPage=page; page.setDefaultTimeout(30000);
   stage('window open; reload for QA startup settings');
@@ -57,9 +62,9 @@ async function start(){
 async function bridge(app,page,mode){
   stage('locate local bridge');
   const resources=await app.evaluate(({app})=>app.isPackaged?process.resourcesPath:app.getAppPath());
-  const packaged=path.join(resources,'web','archflow-ai-bridge.mjs');
-  const script=fs.existsSync(packaged)?packaged:path.join(resources,'runtime','web','archflow-ai-bridge.mjs');
-  const child=spawn(process.execPath,[script,'--origin',ORIGIN,'--port','47949'],{stdio:['pipe','pipe','pipe']});
+  assert(fs.existsSync(path.join(resources,'node','bin','node')),'Missing bundled Node');
+  assert.equal(fs.realpathSync(bundledMcp),path.join(path.dirname(resources),'archflow-mcp'));
+  const child=spawn(bundledMcp,['--port','47949'],{stdio:['pipe','pipe','pipe']});
   children.add(child); child.once('exit',()=>children.delete(child));
   const rl=createInterface({input:child.stdout});let seq=0;const pending=new Map();
   child.stderr.on('data',b=>console.error(String(b)));
@@ -117,6 +122,7 @@ try {
   // Verify the public package is the exact approved 1.2 runtime and use its new UI.
   const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
   assert.equal(info.version,'1.2.0');
+  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.2.1');
   assert.equal(info.webSourceCommit,'87f690927b2300660c4b8da7c2f8e8aa45f13db2');
   stage('verify runtime and open construction controls');
   let panel=await controls(run.page);
@@ -172,7 +178,7 @@ try {
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-05');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;await quitSavedApp(run.app);run=null;currentPage=null;
-  console.log('PASS standalone installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
+  console.log('PASS 1.2.1 bundled Node / installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } catch(e) {
   await failureEvidence(e);
   process.exitCode=1;

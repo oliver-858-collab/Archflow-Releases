@@ -1,11 +1,17 @@
 {
   "product": "Archflow",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "channel": "development-preview",
   "shell": "Electron standalone (bundled Chromium + local WebAssembly BIM engine)",
   "nativeTauri": false,
   "webSourceCommit": "87f690927b2300660c4b8da7c2f8e8aa45f13db2",
   "inputAsset": "https://github.com/oliver-858-collab/Archflow-Releases/releases/download/runtime-v1.2.0/Archflow-1.2.0-Offline-Runtime.zip",
   "inputSha256": "4a3f8d71da06cc8a41a0174a7854a6fd74c7fbd71e17df745dcb1742f914daf8",
-  "runtimeBuildCommit": "d43c38b0f17b6c44a90d07a327c7c418aa2c68cf"
+  "runtimeBuildCommit": "d43c38b0f17b6c44a90d07a327c7c418aa2c68cf",
+  "webRuntimeVersion": "1.2.0",
+  "nodeRuntime": {
+    "version": "v22.24.0",
+    "archive": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz",
+    "sha256": "d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2"
+  }
 }
