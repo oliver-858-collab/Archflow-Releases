@@ -2,7 +2,7 @@
   "name": "archflow-offline-preview",
   "productName": "Archflow",
   "version": "1.5.1",
-  "description": "Archflow 1.5.1 Linux standalone offline BIM development preview",
+  "description": "Archflow 1.5.1 standalone offline BIM development preview",
   "author": "Archflow contributors",
   "license": "MIT",
   "private": true,
@@ -44,6 +44,7 @@
         "to": "node",
         "filter": [
           "bin/node",
+          "bin/node.exe",
           "LICENSE",
           "SHASUMS256.txt"
         ]
@@ -91,17 +92,6 @@
       "executableName": "archflow",
       "maintainer": "Archflow contributors <noreply@example.invalid>"
     },
-    "extraFiles": [
-      {
-        "from": "linux-tools",
-        "to": ".",
-        "filter": [
-          "archflow-node",
-          "archflow-mcp",
-          "archflow-desktop"
-        ]
-      }
-    ],
     "deb": {
       "afterInstall": "linux-tools/after-install.tpl",
       "afterRemove": "linux-tools/after-remove.tpl",
@@ -133,3 +123,4 @@
   },
   "homepage": "https://github.com/oliver-858-collab/Archflow-Releases"
 }
+

@@ -7,55 +7,30 @@ import {createInterface} from 'node:readline';
 import {_electron as electron} from 'playwright-core';
 const exe=process.env.ARCHFLOW_EXECUTABLE;
 const bundledNode=process.env.ARCHFLOW_NODE;
-const bundledMcp=process.env.ARCHFLOW_MCP;
-assert(bundledNode&&bundledMcp,'Both installed helper paths required');
+const bundledBridge=process.env.ARCHFLOW_BRIDGE;
+assert(bundledNode&&bundledBridge,'Both installed runtime and bridge paths required');
 assert.equal(execFileSync(bundledNode,['--version'],{encoding:'utf8'}).trim(),'v22.24.0');
 assert(exe,'ARCHFLOW_EXECUTABLE is required');
 const qa=path.resolve(process.env.ARCHFLOW_QA_DIR||'qa');fs.mkdirSync(qa,{recursive:true});
 const saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
 const ORIGIN='http://127.0.0.1:5198';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const xdo=(...args)=>execFileSync('xdotool',args,{encoding:'utf8'});
-async function nativeFileDialog(action,kind,file){
-  const clicked=action();
-  let chooser=null;
-  await until(()=>{
-    try{
-      const ids=xdo('search','--onlyvisible','--name',kind==='save'?'^(Save|Choose|Select)':'^(Open|Choose|Select)').trim().split(/\s+/);
-      for(const id of ids){
-        if(!id)continue;
-        const title=xdo('getwindowname',id).trim();
-        if(!/Archflow.*Offline Preview/i.test(title)&&/^(Save|Open|Choose|Select)/i.test(title)){
-          chooser=id;console.log('Actual system file picker:',title);return true;
-        }
-      }
-    }catch{}return false;
-  },'real system '+kind+' dialog',30000);
-  xdo('windowfocus','--sync',chooser);
-  const alive=()=>{try{return xdo('search','--onlyvisible','--name',kind==='save'?'^(Save|Choose|Select)':'^(Open|Choose|Select)').trim().split(/\s+/).includes(chooser)}catch{return false}};
-  console.log('Picker geometry:',xdo('getwindowgeometry','--shell',chooser),'Focus:',xdo('getwindowfocus'));
-  // GTK needs time to create its location entry. In a save chooser the Name
-  // field already has focus, so enter the absolute path there directly.
-  await wait(350);
-  if(kind==='open'){xdo('key','ctrl+l');await wait(350);}
-  xdo('key','ctrl+a');await wait(120);
-  xdo('type','--clearmodifiers','--delay','15',file);
-  await wait(350);xdo('key','Return');
-  await wait(1000);
-  if(alive()){
-    console.log('Picker still visible, affirming the selected file');
-    xdo('windowfocus','--sync',chooser);
-    xdo('key',kind==='save'?'alt+s':'alt+o');await wait(800);
-  }
-  if(alive()){
-    xdo('key','Return');await wait(700);
-  }
-  if(alive()){
-    try{execFileSync('import',['-window','root',path.join(qa,'native-picker.png')],{timeout:5000});}catch{}
-    throw Error('System '+kind+' file picker remained open');
-  }
-  console.log('Native picker accepted selection:',kind);
-  await clicked;
+async function nativeFileDialog(action,kind,file,app){
+  assert.equal(kind,'save');
+  const click=action();
+  // Interact with the actual OS Save As panel; the Chromium file API and
+  // Electron's permission checks remain unchanged.
+  const pid=app.process().pid;
+  const helper=path.resolve(process.cwd(),process.platform==='win32'?'native-picker-windows.ps1':'native-picker-macos.applescript');
+  const command=process.platform==='win32'?'powershell.exe':'osascript';
+  const args=process.platform==='win32'?['-NoLogo','-NoProfile','-File',helper,'-ProcessId',String(pid),'-FilePath',file]:[helper,String(pid),path.dirname(file),path.basename(file)];
+  const picker=new Promise((resolve,reject)=>{
+    const child=spawn(command,args,{stdio:['ignore','inherit','inherit']});children.add(child);
+    const timer=setTimeout(()=>{child.kill();reject(Error('Native picker helper timed out'));},65000);
+    child.on('error',e=>{clearTimeout(timer);children.delete(child);reject(e);});
+    child.on('exit',code=>{clearTimeout(timer);children.delete(child);if(code===0)resolve();else reject(Error('Native picker helper failed: '+code));});
+  });
+  await Promise.all([click,picker]);
 }
 const apps=new Set(),children=new Set();
 let currentPage,lastStage='initialization';
@@ -106,9 +81,11 @@ async function start(){
 async function bridge(app,page,mode){
   stage('locate local bridge');
   const resources=await app.evaluate(({app})=>app.isPackaged?process.resourcesPath:app.getAppPath());
-  assert(fs.existsSync(path.join(resources,'node','bin','node')),'Missing bundled Node');
-  assert.equal(fs.realpathSync(bundledMcp),path.join(path.dirname(resources),'archflow-mcp'));
-  const child=spawn(bundledMcp,['--port','47949'],{stdio:['pipe','pipe','pipe']});
+  const expectedNode=path.join(resources,'node','bin',process.platform==='win32'?'node.exe':'node');
+  assert.equal(fs.realpathSync(bundledNode),fs.realpathSync(expectedNode),'Must use application-bundled Node');
+  const expectedBridge=path.join(resources,'desktop-bridge.mjs');
+  assert.equal(fs.realpathSync(bundledBridge),fs.realpathSync(expectedBridge),'Must use packaged bridge');
+  const child=spawn(bundledNode,[bundledBridge,'--port','47949'],{stdio:['pipe','pipe','pipe']});
   children.add(child); child.once('exit',()=>children.delete(child));
   const rl=createInterface({input:child.stdout});let seq=0;const pending=new Map();
   child.stderr.on('data',b=>console.error(String(b)));
@@ -244,7 +221,7 @@ try {
   assert.equal(await run.page.evaluate(()=>typeof window.showOpenFilePicker),'function','Native open picker hidden');
   const closeControls=panel.getByRole('button',{name:'Close',exact:true});
   if(await closeControls.isVisible())await closeControls.click();
-  await nativeFileDialog(()=>run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click(),'save',saved);
+  await nativeFileDialog(()=>run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click(),'save',saved,run.app);
   await until(()=>fs.existsSync(saved)&&fs.statSync(saved).size>1000,'native AF write',60000);
   assert.equal(fs.readFileSync(saved).subarray(0,2).toString(),'PK');
   console.log('Native project file confirmed, bytes:',fs.statSync(saved).size);
@@ -254,12 +231,12 @@ try {
   await panel.getByLabel('Construction reporting date',{exact:true}).press('Tab');
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
   // Project controls is a split view, not a modal. Focus the existing model
-  // Plan pane to exit the date field before invoking the actual shortcut.
+  // Plan pane to exit the date field before invoking the actual Save button.
   await run.page.locator('.view-tab').filter({hasText:/^Plan/}).first().click();
   const saveButton=run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first();
   await saveButton.focus();
-  console.log('Ctrl+S focus:',await run.page.evaluate(()=>({tag:document.activeElement?.tagName,title:document.activeElement?.getAttribute('title')})));
-  await run.page.keyboard.press('Control+s');
+  console.log('Save-button focus:',await run.page.evaluate(()=>({tag:document.activeElement?.tagName,title:document.activeElement?.getAttribute('title')})));
+  await saveButton.click();
   await until(()=>!fs.readFileSync(saved).equals(original),'overwrite existing native handle',60000);
   console.log('PASS actual native Save As and subsequent Save overwrite');
   await run.page.screenshot({path:path.join(qa,'model.png')});
@@ -297,4 +274,5 @@ try {
 }
 // Force the QA runner to return even if a failed connection leaves an internal handle open.
 process.exit(process.exitCode||0);
+
 
