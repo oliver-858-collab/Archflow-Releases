@@ -22,8 +22,12 @@ ldd /opt/Archflow/archflow | tee /tmp/archflow-ldd.log
 mkdir -p "$HOME/empty project folder" "$HOME/qa"
 cd "$HOME/empty project folder"
 # A user-normal launch (not a developer or Playwright command). The X server
-# comes from the test harness rather than the product.
-archflow-desktop >/tmp/archflow-launch.log 2>&1 &
+# comes from the test harness rather than the product. Keep its startup-only
+# profile separate: terminating this preliminary process must not simulate a crash
+# in the subsequent full workflow profile, which tests its own real restart.
+normal_home="$HOME/normal-launch-profile"
+mkdir -p "$normal_home"
+HOME="$normal_home" XDG_CONFIG_HOME="$normal_home/.config" XDG_CACHE_HOME="$normal_home/.cache" XDG_DATA_HOME="$normal_home/.local/share" archflow-desktop >/tmp/archflow-launch.log 2>&1 &
 pid=$!
 cleanup(){ kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
 trap cleanup EXIT
@@ -36,7 +40,10 @@ done
 if [[ "$ready" != true ]]; then cat /tmp/archflow-launch.log; echo 'Normal installed launcher did not produce a visible window'; exit 1; fi
 echo 'PASS normal installed command and window from empty folder and no developer PATH'
 cleanup; trap - EXIT
-# The previous normal launch must stop. Use a fresh synthetic QA profile only.
+# The previous normal launch must stop. Use a different, fresh profile for the
+# entire modelling and restart sequence without changing application preferences.
+export XDG_CONFIG_HOME="$HOME/full-qa-config" XDG_CACHE_HOME="$HOME/full-qa-cache" XDG_DATA_HOME="$HOME/full-qa-data"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
 for _ in $(seq 1 20); do
  if ! curl -fsS --max-time 1 http://127.0.0.1:5198/ >/dev/null 2>&1; then break; fi
  sleep 1
@@ -48,3 +55,4 @@ ARCHFLOW_MCP=/usr/bin/archflow-mcp \
 ARCHFLOW_QA_DIR="$HOME/qa" \
 archflow-node /qa/smoke.mjs
 echo 'PASS clean Debian offline install and full desktop workflow'
+
