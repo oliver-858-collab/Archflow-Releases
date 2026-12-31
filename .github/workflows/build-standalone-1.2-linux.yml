@@ -1,0 +1,144 @@
+name: Archflow 1.2 Linux installer repair
+# Public distribution wrapper only, with exact compiled runtime pinned by SHA-256.
+on:
+  push:
+    branches: [desktop-v1.2.0-candidate]
+    paths: ['.github/workflows/build-standalone-1.2-linux.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-1.2.0-linux-repair
+  cancel-in-progress: false
+jobs:
+  build:
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: desktop-preview
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      RELEASE_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify platform architecture
+        shell: bash
+        run: |
+          node -e "if(process.arch!=='${{ matrix.arch }}') throw Error('Unexpected runner architecture: '+process.arch)"
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libnotify4 libxtst6 libatspi2.0-0t64
+      - name: Verify and unpack compiled runtime
+        run: python extract_runtime.py
+      - name: Install locked packaging tools
+        run: npm ci --no-audit --no-fund
+      - name: Build full standalone app and installer
+        shell: bash
+        run: |
+          node icons.cjs
+          npm run check
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            npm run dist -- --linux deb --x64
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            npm run dist -- --win nsis --x64
+          elif [[ "$RELEASE_PLATFORM" == macos-apple-silicon ]]; then
+            npm run dist -- --mac dmg --arm64
+          else
+            npm run dist -- --mac dmg --x64
+          fi
+      - name: Install and test actual Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          [[ "${#debs[@]}" == 1 ]]
+          sudo apt-get install -y "./${debs[0]}"
+          exe="$(command -v archflow || true)"
+          if [[ -z "$exe" ]]; then exe=/opt/Archflow/archflow; fi
+          test -x "$exe"
+          dpkg -s archflow-offline-preview | grep -E '^Version: 1\.2\.0'
+          ARCHFLOW_EXECUTABLE="$exe" xvfb-run -a node smoke.mjs
+      - name: Install and test actual Windows setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem dist -Filter '*.exe' -File)
+          if ($installer.Count -ne 1) { throw 'Expected exactly one installer' }
+          $dest = Join-Path $env:RUNNER_TEMP 'archflow-installed'
+          $p = Start-Process -FilePath $installer[0].FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer returned $($p.ExitCode)" }
+          $exe = Join-Path $dest 'Archflow.exe'
+          if (!(Test-Path $exe)) { throw "App not found: $exe" }
+          $env:ARCHFLOW_EXECUTABLE = $exe
+          node smoke.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Installed Windows smoke failed' }
+      - name: Mount and test actual macOS disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          dmgs=(dist/*.dmg)
+          [[ "${#dmgs[@]}" == 1 ]]
+          mount="$RUNNER_TEMP/archflow-mounted"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "${dmgs[0]}"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Archflow.app/Contents/MacOS/Archflow"
+          test -x "$app"
+          ARCHFLOW_EXECUTABLE="$app" node smoke.mjs
+      - name: Collect only verified installer, checksums and QA
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,shutil,os
+          out=pathlib.Path('release');out.mkdir(exist_ok=True)
+          platform=os.environ['RELEASE_PLATFORM']
+          labels={'linux-x64':'Linux-x64.deb','windows-x64':'Windows-x64-Setup.exe','macos-apple-silicon':'macOS-AppleSilicon.dmg','macos-intel':'macOS-Intel.dmg'}
+          label=labels[platform];suffix=pathlib.Path(label).suffix
+          candidates=list(pathlib.Path('dist').glob('*'+suffix))
+          assert len(candidates)==1, candidates
+          name='Archflow-1.2.0-Offline-Preview-'+label
+          shutil.copy2(candidates[0],out/name)
+          with (out/name).open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+          (out/'SHA256SUMS.txt').write_text(sha+'  '+name+'\n')
+          info=json.loads(pathlib.Path('build-info.json').read_text())
+          info.update(platform=platform,verification='Installed or mounted desktop: native wall, KES estimate, 4D reporting date, save/reopen, local reviewed MCP, zero external renderer requests',signed=False,notarized=False,installer=name,installerSha256=sha)
+          (out/'BUILD-INFO.json').write_text(json.dumps(info,indent=2)+'\n')
+          for v in ('model','controls'):
+            if pathlib.Path('qa',v+'.png').exists():shutil.copy2(pathlib.Path('qa',v+'.png'),out/('QA-'+v+'.png'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archflow-1.2.0-${{ matrix.platform }}-verified-candidate
+          path: desktop-preview/release/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archflow-1.2.0-${{ matrix.platform }}-failure-evidence
+          path: desktop-preview/qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
