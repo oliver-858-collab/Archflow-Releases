@@ -38,7 +38,7 @@ with zipfile.ZipFile(archive) as z:
     assert not expected
     assert (stage/'index.html').is_file() and (stage/'LICENSE').is_file() and (stage/'THIRD-PARTY-NOTICES').is_dir()
     assert len(list(stage.glob('engine/**/*.wasm')))>20
-    assert not any(b'archflow-ai-connect.' in p.read_bytes() for p in stage.rglob('*.js'))
+    assert not any(b'archflow-ai-connect.' in p.read_bytes() for p in stage.rglob('*.js') if p.is_file())
     (stage/'desktop-runtime-manifest.json').write_text(json.dumps(manifest,separators=(',',':'))+'\n')
 shutil.rmtree(target,ignore_errors=True);stage.replace(target)
 print('PASS verified compiled runtime:',len(seen),'files',info['inputSha256'])
