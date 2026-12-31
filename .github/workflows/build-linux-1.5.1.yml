@@ -1,0 +1,155 @@
+name: Archflow 1.5.1 clean Linux release
+on:
+  push:
+    branches: [desktop-v1.5.1-linux]
+    paths: ['.github/workflows/build-linux-1.5.1.yml', 'desktop-preview/clean-linux-test.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-1.5.1-linux
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop-preview
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact app runtime and dedicated Node runtime
+        run: |
+          python extract_runtime.py
+          python prepare_node.py
+          test "$(runtime/node/bin/node --version)" = 'v22.24.0'
+          chmod 755 linux-tools/archflow-{desktop,node,mcp}
+      - name: Install build-only dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libnotify4 libxtst6 libatspi2.0-0t64
+          npm ci --no-audit --no-fund
+      - name: Compile Linux Debian installer
+        run: |
+          node icons.cjs
+          npm run check
+          node --check desktop-bridge.mjs
+          npm run dist -- --linux deb --x64
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          test "${#debs[@]}" = 1
+          test "$(dpkg-deb -f "${debs[0]}" Package)" = archflow-offline-preview
+          test "$(dpkg-deb -f "${debs[0]}" Version)" = 1.5.1
+          mkdir -p candidate
+          cp "${debs[0]}" candidate/archflow.deb
+          dpkg-deb -c candidate/archflow.deb > candidate/files.txt
+          grep -E '/resources/node/bin/node$|/resources/node/LICENSE$|/archflow-mcp$|/archflow-desktop$' candidate/files.txt
+          ! grep -E '/codex-runtimes/|/node_modules/npm/|/\.npm-cache/' candidate/files.txt
+      - name: Actual Ubuntu runner install and full UI test using bundled Node
+        run: |
+          sudo apt-get install -y --no-install-recommends ./candidate/archflow.deb
+          test "$(archflow-node --version)" = v22.24.0
+          test "$(readlink -f /usr/bin/archflow)" = /opt/Archflow/archflow
+          qa="$PWD/qa"
+          scratch="$(mktemp -d)"
+          cd "$scratch"
+          env -i HOME="$scratch" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            ARCHFLOW_EXECUTABLE=/usr/bin/archflow-desktop ARCHFLOW_NODE=/usr/bin/archflow-node ARCHFLOW_MCP=/usr/bin/archflow-mcp ARCHFLOW_QA_DIR="$qa" \
+            xvfb-run -a /usr/bin/archflow-node "$GITHUB_WORKSPACE/desktop-preview/smoke.mjs"
+      - name: Build a clean Debian environment with installed package
+        shell: bash
+        run: |
+          mkdir -p clean-image clean-harness/node_modules
+          cp candidate/archflow.deb clean-image/archflow.deb
+          cp clean-linux.Dockerfile clean-image/Dockerfile
+          cp clean-linux-test.sh smoke.mjs clean-harness/
+          cp -a node_modules/playwright-core clean-harness/node_modules/
+          docker build --tag archflow-debian-clean:1.5.1 clean-image
+      - name: Clean Debian offline DEB install and complete workflow, no developer environment
+        shell: bash
+        run: |
+          docker run --name archflow-debian-clean --network none --cap-add SYS_ADMIN --security-opt seccomp=unconfined --shm-size=1g \
+            --mount type=bind,source="$PWD/clean-harness",target=/qa,readonly archflow-debian-clean:1.5.1 \
+            bash -ec 'dpkg --remove archflow-offline-preview; dpkg -i /tmp/archflow.deb; test -z "$(dpkg --audit)"; runuser -u archflowqa -- env -i HOME=/home/archflowqa USER=archflowqa LOGNAME=archflowqa PATH=/usr/bin:/bin LANG=C.UTF-8 xvfb-run -a bash /qa/clean-linux-test.sh'
+          mkdir -p qa-clean
+          docker cp archflow-debian-clean:/home/archflowqa/qa/. qa-clean/
+      - name: Collect verified DEB, SHA and test evidence
+        run: |
+          mkdir -p release
+          cp candidate/archflow.deb release/Archflow-1.5.1-Offline-Preview-Linux-x64.deb
+          cd release
+          sha256sum Archflow-1.5.1-Offline-Preview-Linux-x64.deb > SHA256SUMS.txt
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path('Archflow-1.5.1-Offline-Preview-Linux-x64.deb')
+          info=json.loads(pathlib.Path('../build-info.json').read_text())
+          with p.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+          info.update(platform='linux-x64',installer=p.name,installerSha256=sha,signed=False,verification='Actual Ubuntu installation and clean Debian trixie installation/reinstallation with no system Node/npm/Codex/Chromium. Offline no-network normal launcher and rendered window; bundled Node and local reviewed MCP; native wall, split glTF folder import, one-minute recovery checkpoint, Smart Asset Display controls and app/engine version, KES estimate, reporting date, actual system picker Save As, same-file overwrite, native reopen after asset-folder relocation.')
+          pathlib.Path('BUILD-INFO.json').write_text(json.dumps(info,indent=2)+'\n')
+          PY
+          cp ../qa-clean/model.png QA-model.png
+          cp ../qa-clean/controls.png QA-controls.png
+          cp ../qa-clean/smart-assets.png QA-smart-assets.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archflow-linux-1.5.1-verified
+          path: desktop-preview/release/
+          if-no-files-found: error
+      - name: Collect failure evidence
+        if: failure()
+        run: |
+          mkdir -p qa-failure
+          if docker ps -a --format '{{.Names}}' | grep -qx archflow-debian-clean; then
+            docker logs archflow-debian-clean > qa-failure/clean.log 2>&1 || true
+            docker cp archflow-debian-clean:/home/archflowqa/qa/. qa-failure/ || true
+            docker cp archflow-debian-clean:/tmp/archflow-launch.log qa-failure/ || true
+          fi
+          cp qa/failure.png qa-failure/ubuntu-failure.png 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: archflow-linux-1.5.1-failure
+          path: desktop-preview/qa-failure/
+          if-no-files-found: ignore
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: archflow-linux-1.5.1-verified
+          path: release
+      - name: Publish verified versioned Linux patch without overwriting previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          if gh release view v1.5.1-linux >/dev/null 2>&1; then echo 'Version exists; refusing to overwrite'; exit 1; fi
+          cat > notes.md <<'NOTES'
+          # Archflow 1.5.1 — Linux offline desktop patch
+          Linux x86-64 only. Adds automatic non-destructive Smart Asset Display for heavy furniture and mesh references; geometry engine 1.5.0 remains unchanged. Actual compiled-browser acceptance displayed 1,000 of 11,800 triangles while moving and restored all 11,800 at rest; native full-detail export and save/reopen passed. The standalone shell includes Chromium, the local WebAssembly BIM engine, bundled Node.js 22 and dedicated launch command. No npm, Codex, development server, separate browser or separately installed Node required. Mesh import remains memory-bounded; formats differ in fidelity and external mesh textures are not reconstructed.
+          
+          Install from Downloads: `sudo apt install ./Archflow-1.5.1-Offline-Preview-Linux-x64.deb`. Launch **Archflow** from applications or `archflow-desktop`. If a previous developer script shadows `archflow`, use `archflow-desktop` or `/opt/Archflow/archflow`; no unrelated user script is removed.
+          
+          The optional bridge is now `archflow-mcp`, using the bundled runtime. Pairing remains explicit. No AI client required for modelling.
+          
+          Actual Ubuntu and clean Debian offline smoke passed: normal window launch, bundled bridge, native wall, split glTF folder import, configurable one-minute recovery checkpoint, Smart Asset Display default/local toggle and distinct application/engine versions, KES estimate, 4D reporting date, real native .af Save As, overwrite, restart and reopen with source asset folder moved. Standard OS graphics libraries are still required. Development preview, unsigned. Keep backups. The earlier installers remain available as fallbacks; Windows, macOS and the public web app are not changed by this Linux release.
+          NOTES
+          gh release create v1.5.1-linux Archflow-1.5.1-Offline-Preview-Linux-x64.deb SHA256SUMS.txt BUILD-INFO.json QA-model.png QA-controls.png QA-smart-assets.png --target "$GITHUB_SHA" --title "Archflow 1.5.1 Linux offline desktop development preview" --notes-file notes.md --prerelease
+
+
