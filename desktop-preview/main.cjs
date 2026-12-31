@@ -49,7 +49,7 @@ function listen() {
 }
 function createWindow(){
   window=new BrowserWindow({
-    width:1440,height:900,minWidth:1000,minHeight:640,title:'Archflow 1.0 · Offline Preview',
+    width:1440,height:900,minWidth:1000,minHeight:640,title:'Archflow 1.2 · Offline Preview',
     autoHideMenuBar:true,show:false,backgroundColor:'#f6f3ec',
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false}
   });
@@ -76,3 +76,4 @@ else {
   app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
   app.on('before-quit',()=>server?.close());
 }
+

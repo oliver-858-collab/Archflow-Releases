@@ -48,6 +48,15 @@ async function bridge(app,page,mode){
   await page.getByRole('button',{name:'Continue drawing'}).click();
   return {tool,stop:()=>{child.stdin.end();child.kill();}};
 }
+async function controls(page){
+  await page.getByText('Construction',{exact:true}).first().click({timeout:60000});
+  const expand=page.getByRole('button',{name:'Expand Estimate panel',exact:true});
+  if(await expand.isVisible())await expand.click();
+  await page.getByRole('button',{name:'Project controls',exact:true}).click({timeout:60000});
+  const panel=page.getByTestId('project-controls');
+  await panel.waitFor({timeout:60000});
+  return panel;
+}
 let run, connection;
 try {
   run=await start();
@@ -63,6 +72,22 @@ try {
   assert.equal((await change).applied,true,'Model creation failed');
   await run.page.getByRole('button',{name:'Close',exact:true}).last().click();
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1);
+  // Verify the public package is the exact approved 1.2 runtime and use its new UI.
+  const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
+  assert.equal(info.version,'1.2.0');
+  assert.equal(info.webSourceCommit,'87f690927b2300660c4b8da7c2f8e8aa45f13db2');
+  let panel=await controls(run.page);
+  await panel.getByRole('button',{name:'Create KES estimate',exact:true}).click({timeout:60000});
+  await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
+  panel=run.page.getByTestId('project-controls');
+  await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
+  assert.match(await panel.innerText(),/KES/);
+  await panel.getByRole('button',{name:'Generate schedule',exact:true}).click({timeout:60000});
+  await run.page.getByRole('dialog').getByRole('button',{name:'Apply',exact:true}).click({timeout:60000});
+  if(!await panel.isVisible())await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
+  await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-05',{timeout:60000});
+  await until(async()=>(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue())==='2027-01-05','reporting date');
+  await run.page.screenshot({path:path.join(qa,'controls.png')});
   // Test actual local file download through the packaged Electron session.
   await run.app.evaluate(({session},file)=>{
     globalThis.__qaDownloadStatus='pending';
@@ -89,9 +114,14 @@ try {
   await (await fileChooser).setFiles(saved);
   connection=await bridge(run.app,run.page,'read');
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1,'Reopened geometry lost');
+  panel=await controls(run.page);
+  await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
+  assert.match(await panel.innerText(),/KES/);
+  assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-05');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
-  console.log('PASS standalone installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, zero external browser requests.');
+  console.log('PASS standalone installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } finally {
   connection?.stop();
   await run?.app.close();
 }
+
