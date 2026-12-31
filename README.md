@@ -10,7 +10,7 @@
 
 [**Open the web app**](https://archflow-bim.vercel.app/) &nbsp; · &nbsp; [**Download Archflow**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-**Version 1.5.1 (Linux/macOS) · 1.2.0 (Windows)** · Development preview · Windows · Linux · macOS
+**Version 1.5.1 (Windows, Linux and macOS)** · Development preview · Windows · Linux · macOS
 
 </div>
 
@@ -28,11 +28,11 @@ Start in your browser, or install the standalone desktop preview. The desktop pa
 | :--- | :--- | ---: |
 | Web | [Open Archflow](https://archflow-bim.vercel.app/) | No installation |
 | Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.5.1 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.1-linux/Archflow-1.5.1-Offline-Preview-Linux-x64.deb) | 152 MB |
-| Windows (x64) | [Download Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-Windows-x64-Setup.exe) | 148 MB |
+| Windows (x64) | [Download 1.5.1 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.1-windows-x64/Archflow-1.5.1-Offline-Preview-Windows-x64-Setup.exe) | 163 MB |
 | macOS (Apple silicon, M-series) | [Download 1.5.1 ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.1-macos-apple-silicon/Archflow-1.5.1-Offline-Preview-macOS-AppleSilicon.dmg) | 182 MB |
 | macOS (Intel) | [Download 1.5.1 Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.1-macos-intel/Archflow-1.5.1-Offline-Preview-macOS-Intel.dmg) | 187 MB |
 
-**[Linux 1.5.1 release and verification](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-linux)** · [Linux 1.5.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux) · [Linux 1.2.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux) · [macOS Apple Silicon 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-apple-silicon) · [macOS Intel 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-intel) · [Windows/macOS 1.2.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
+**[Linux 1.5.1 release and verification](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-linux)** · [Linux 1.5.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux) · [Linux 1.2.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux) · [Windows x64 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-windows-x64) · [macOS Apple Silicon 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-apple-silicon) · [macOS Intel 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-intel) · [Windows/macOS 1.2.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
 
 This is the public distribution and feedback repository. The development source is maintained separately and privately.
 
@@ -105,13 +105,13 @@ Launch Archflow from the application menu or with `archflow-desktop`. This uniqu
 
 ### Windows
 
-Run the x64 Setup installer and follow the installation steps. This development build is not Authenticode-signed.
+Run the x64 Setup installer and follow the installation steps. Version 1.5.1 bundles the required Node.js runtime and repairs native file saving. This development build is not Authenticode-signed.
 
 ### macOS
 
 Choose the DMG matching your processor (Apple silicon or Intel), mount it and copy Archflow into Applications. The 1.5.1 macOS apps bundle Node.js and the verified offline runtime; macOS 13 or later is required. These development builds are not Developer ID signed or notarized; macOS Gatekeeper may block them.
 
-For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. Linux 1.5.1 includes its own SHA-256 checksum, build information and QA screenshots. Both macOS 1.5.1 releases include checksums, build information and QA screenshots. Windows 1.2.0 includes separate checksum and build information files. Updates are manual for now.
+For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. Linux 1.5.1 includes its own SHA-256 checksum, build information and QA screenshots. Windows and both macOS 1.5.1 releases include checksums, build information and QA screenshots. Updates are manual for now.
 
 ### First project
 
@@ -128,9 +128,9 @@ For all platforms, download only from the official [release pages](https://githu
 - Linux 1.2.2 passed actual installed application and modelling tests on Ubuntu and clean Debian 13, including a network-disabled launch without Node, npm, Codex or Chrome installed on the system. Native system Save As, Ctrl+S overwrite, restart and reopening via Recent Projects passed with model, estimate and reporting date preserved. [Verification evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux).
 - Linux 1.5.0 adds the local asset folder and texture folder workflows, guarded larger mesh imports and configurable autosave recovery. Clean offline Debian and Ubuntu tests passed split glTF folder import, a real one-minute recovery checkpoint, native Save As/overwrite, and reopening after moving the asset folder. [Verification evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux).
 - Linux 1.5.1 adds Smart Asset Display: qualifying dense furniture and mesh references simplify while navigating and regain full detail at rest. The compiled UI test used 1,000 of 11,800 triangles in motion and restored all 11,800 at rest; full-detail export, native save/reopen, and both Ubuntu and clean offline Debian installation tests passed. The UI passed 5,645 tests; the geometry engine remains 1.5.0. [Release and screenshots](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-linux).
-- Both macOS 1.5.1 DMGs passed installed/mounted app tests on their respective architectures, including bundled Node, real native Save As/overwrite, restart and reopen, linked KES estimates, reporting dates, timed autosave, and Smart Asset Display. The current Windows 1.5.1 release is still awaiting its native Save As acceptance test.
+- Both macOS 1.5.1 DMGs passed installed/mounted app tests on their respective architectures, including bundled Node, real native Save As/overwrite, restart and reopen, linked KES estimates, reporting dates, timed autosave, and Smart Asset Display. Windows 1.5.1 passed the same complete installed-app test, including actual native Save As through the Windows system picker, overwrite and Recent Projects reopen.
 - The 1.5.0 runtime passed **5,638 UI tests** and packaged BIM regressions. Source import and converted geometry remain memory-bounded; external mesh textures are not reconstructed by the native importer.
-- The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP requires explicit user pairing. Linux and macOS 1.5.1 include the required Node runtime; Windows 1.2.0 requires Node.js 22+ for the optional integration.
+- The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP requires explicit user pairing. All 1.5.1 desktop installers include the required architecture-specific Node runtime; older Windows and macOS 1.2.0 packages require system Node.js 22+ for the optional integration.
 - Real-world performance depends on model complexity, graphics drivers and available RAM. The 4 GB laptop target is still being evaluated.
 - The web edition needs a current desktop browser with functional WebAssembly and WebGL. It is not intended for dependable mobile authoring.
 - Complex roof junctions, imported model fidelity, large models and photographic rendering remain areas of active development. Rates and taxes are user inputs; actual spending, certified valuations and profit are not tracked by the project-controls panel.
@@ -157,6 +157,7 @@ The public release repository is not a publication of the private Archflow devel
 [Web app](https://archflow-bim.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
+
 
 
 
