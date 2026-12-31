@@ -2,7 +2,7 @@ name: Archflow 1.2.1 clean Linux release
 on:
   push:
     branches: [desktop-v1.2.1-linux]
-    paths: ['.github/workflows/build-linux-1.2.1.yml']
+    paths: ['.github/workflows/build-linux-1.2.1.yml', 'desktop-preview/clean-linux-test.sh']
   workflow_dispatch:
 permissions:
   contents: read
@@ -150,4 +150,5 @@ jobs:
           Actual Ubuntu and clean Debian offline smoke passed: normal window launch, bundled bridge, native wall, KES estimate, 4D reporting date, .af save/restart/reopen. Standard OS graphics libraries are still required. Development preview, unsigned. Keep backups. Your Windows and Mac downloads remain at v1.2.0; web app unchanged.
           NOTES
           gh release create v1.2.1-linux Archflow-1.2.1-Offline-Preview-Linux-x64.deb SHA256SUMS.txt BUILD-INFO.json QA-model.png QA-controls.png --target "$GITHUB_SHA" --title "Archflow 1.2.1 Linux offline patch" --notes-file notes.md --prerelease
+
 
