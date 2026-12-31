@@ -11,6 +11,8 @@ public static class NativePicker {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder text,int max);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,uint cmd);
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ public static long Foreground(){return GetForegroundWindow().ToInt64();}
  public sealed class Window { public long Handle; public string Title; public string Class; public bool Visible; public uint Pid; public uint OwnerPid; }
  public static Window[] List(){ var rows=new List<Window>(); EnumWindows((h,d)=>{ var t=new StringBuilder(512);var c=new StringBuilder(256);GetWindowText(h,t,t.Capacity);GetClassName(h,c,c.Capacity);uint p,op=0;GetWindowThreadProcessId(h,out p);IntPtr owner=GetWindow(h,4);if(owner!=IntPtr.Zero)GetWindowThreadProcessId(owner,out op);rows.Add(new Window{Handle=h.ToInt64(),Title=t.ToString(),Class=c.ToString(),Visible=IsWindowVisible(h),Pid=p,OwnerPid=op});return true;},IntPtr.Zero);return rows.ToArray(); }
 }
@@ -33,7 +35,17 @@ while([DateTime]::UtcNow -lt $deadline){
    if($edits.Count -eq 1 -and $buttons.Count -eq 1){$matches+=@([pscustomobject]@{Window=$w; Edit=$edits[0]; Button=$buttons[0]})}
   }catch{Write-Output ('Inspect candidate: '+$w.Title+' '+$_.Exception.Message)}
  }
- if($matches.Count -gt 1){throw 'Ambiguous Save As dialog candidates'}
+ if($matches.Count -gt 1){
+  Write-Output ('Native Save As candidates, foreground HWND '+[NativePicker]::Foreground())
+  $matches | ForEach-Object { $_.Window } | Format-Table Handle,Title,Class,Visible,Pid,OwnerPid -AutoSize | Out-String | Write-Output
+  $foreground=@($matches | Where-Object {$_.Window.Handle -eq [NativePicker]::Foreground() -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
+  if($foreground.Count -eq 1){$matches=$foreground}
+  else {
+   $exact=@($matches | Where-Object {$_.Window.Class -eq '#32770' -and $_.Window.Title -match '(?i)^save( as| file| a file)?\.?$'})
+   if($exact.Count -eq 1){$matches=$exact}
+   else { throw 'Ambiguous Save As candidates; no unique foreground or native titled Save As window' }
+  }
+ }
  if($matches.Count -eq 1){$chosen=$matches[0];break}
  Start-Sleep -Milliseconds 300
 }
@@ -43,4 +55,5 @@ $chosen.Edit.SetFocus()
 $chosen.Edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
 $chosen.Button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 Write-Output 'Native Windows picker submitted the exact path.'
+
 
