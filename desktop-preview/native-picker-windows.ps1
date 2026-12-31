@@ -1,35 +1,46 @@
-param([Parameter(Mandatory=$true)][int]$ProcessId, [Parameter(Mandatory=$true)][string]$FilePath)
+param([Parameter(Mandatory=$true)][int]$ProcessId,[Parameter(Mandatory=$true)][string]$FilePath)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
+public static class NativePicker {
+ public delegate bool EnumProc(IntPtr h, IntPtr data);
+ [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb,IntPtr data);
+ [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder text,int max);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder text,int max);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
+ [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,uint cmd);
+ public sealed class Window { public long Handle; public string Title; public string Class; public bool Visible; public uint Pid; public uint OwnerPid; }
+ public static Window[] List(){ var rows=new List<Window>(); EnumWindows((h,d)=>{ var t=new StringBuilder(512);var c=new StringBuilder(256);GetWindowText(h,t,t.Capacity);GetClassName(h,c,c.Capacity);uint p,op=0;GetWindowThreadProcessId(h,out p);IntPtr owner=GetWindow(h,4);if(owner!=IntPtr.Zero)GetWindowThreadProcessId(owner,out op);rows.Add(new Window{Handle=h.ToInt64(),Title=t.ToString(),Class=c.ToString(),Visible=IsWindowVisible(h),Pid=p,OwnerPid=op});return true;},IntPtr.Zero);return rows.ToArray(); }
+}
+'@
 $p=[System.Windows.Automation.AutomationElement]
 $scope=[System.Windows.Automation.TreeScope]
 $c=[System.Windows.Automation.PropertyCondition]
-$and=[System.Windows.Automation.AndCondition]
-$pidCondition=$c::new($p::ProcessIdProperty,$ProcessId)
-$dlgCondition=$c::new($p::ClassNameProperty,'#32770')
-$condition=$and::new($pidCondition,$dlgCondition)
-$deadline=[DateTime]::UtcNow.AddSeconds(35)
-$dialog=$null
-while ([DateTime]::UtcNow -lt $deadline) {
-  $windows=$p::RootElement.FindAll($scope::Descendants,$condition)
-  foreach($w in $windows) {
-    if ($w.Current.Name -match '(?i)^save( as)?$' -and !$w.Current.IsOffscreen) { $dialog=$w; break }
-  }
-  if($null -ne $dialog){break}
-  Start-Sleep -Milliseconds 300
+$editCondition=$c::new($p::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
+$buttonCondition=$c::new($p::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+$deadline=[DateTime]::UtcNow.AddSeconds(40)
+$chosen=$null
+while([DateTime]::UtcNow -lt $deadline){
+ $matches=@()
+ $visible=@([NativePicker]::List() | Where-Object {$_.Visible -and ($_.Title -match '(?i)^(save( as| file| a file)?|choose a file|choose file)\.?$' -or (($_.Pid -eq $ProcessId -or $_.OwnerPid -eq $ProcessId) -and $_.Class -eq '#32770'))})
+ foreach($w in $visible){
+  try{
+   $dialog=$p::FromHandle([IntPtr]$w.Handle)
+   $edits=@($dialog.FindAll($scope::Descendants,$editCondition) | Where-Object {$_.Current.AutomationId -eq '1001' -or $_.Current.Name -match '(?i)^file name:?$'})
+   $buttons=@($dialog.FindAll($scope::Descendants,$buttonCondition) | Where-Object {$_.Current.Name -eq 'Save' -or ($_.Current.AutomationId -eq '1' -and $_.Current.Name -match '(?i)save')})
+   if($edits.Count -eq 1 -and $buttons.Count -eq 1){$matches+=@([pscustomobject]@{Window=$w; Edit=$edits[0]; Button=$buttons[0]})}
+  }catch{Write-Output ('Inspect candidate: '+$w.Title+' '+$_.Exception.Message)}
+ }
+ if($matches.Count -gt 1){throw 'Ambiguous Save As dialog candidates'}
+ if($matches.Count -eq 1){$chosen=$matches[0];break}
+ Start-Sleep -Milliseconds 300
 }
-if($null -eq $dialog){throw "Real Save As system picker not found for installed app PID $ProcessId"}
-Write-Output "Actual Windows file picker: $($dialog.Current.Name)"
-$editCondition=$and::new($c::new($p::AutomationIdProperty,'1001'),$c::new($p::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit))
-$edit=$dialog.FindFirst($scope::Descendants,$editCondition)
-if($null -eq $edit){
-  $edit=$dialog.FindFirst($scope::Descendants,$and::new($c::new($p::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit),$c::new($p::NameProperty,'File name:')))
-}
-if($null -eq $edit){throw 'File name field missing'}
-$edit.SetFocus()
-$edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
-$button=$dialog.FindFirst($scope::Descendants,$and::new($c::new($p::AutomationIdProperty,'1'),$c::new($p::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
-if($null -eq $button){throw 'Save button missing'}
-$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-Write-Output 'Native picker submitted the exact path.'
+if(!$chosen){[NativePicker]::List() | Where-Object {$_.Visible -or $_.Pid -eq $ProcessId -or $_.OwnerPid -eq $ProcessId} | Format-Table Handle,Title,Class,Visible,Pid,OwnerPid -AutoSize | Out-String | Write-Output;throw 'Actual Windows Save As dialog with File name and Save controls was not found'}
+Write-Output ('Actual Windows picker '+$chosen.Window.Title+' PID '+$chosen.Window.Pid+' class '+$chosen.Window.Class)
+$chosen.Edit.SetFocus()
+$chosen.Edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
+$chosen.Button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Write-Output 'Native Windows picker submitted the exact path.'
 
