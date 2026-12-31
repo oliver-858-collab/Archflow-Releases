@@ -1,0 +1,7 @@
+#!/bin/sh
+# Use the versioned private runtime shipped in the installed application, not PATH.
+set -eu
+self=$(/usr/bin/readlink -f -- "$0")
+root=${self%/*}
+unset NODE_PATH NODE_OPTIONS ELECTRON_RUN_AS_NODE
+exec "$root/resources/node/bin/node" "$@"

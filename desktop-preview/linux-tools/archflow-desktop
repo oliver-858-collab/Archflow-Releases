@@ -1,0 +1,7 @@
+#!/bin/sh
+# Unambiguous installed desktop launcher, independent of old development aliases.
+set -eu
+self=$(/usr/bin/readlink -f -- "$0")
+root=${self%/*}
+unset NODE_PATH NODE_OPTIONS ELECTRON_RUN_AS_NODE
+exec "$root/archflow" "$@"

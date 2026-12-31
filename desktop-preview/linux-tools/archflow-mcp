@@ -1,0 +1,7 @@
+#!/bin/sh
+# Optional local MCP runs from the installation, independently of the caller's cwd.
+set -eu
+self=$(/usr/bin/readlink -f -- "$0")
+root=${self%/*}
+unset NODE_PATH NODE_OPTIONS ELECTRON_RUN_AS_NODE
+exec "$root/resources/node/bin/node" "$root/resources/desktop-bridge.mjs" "$@"
