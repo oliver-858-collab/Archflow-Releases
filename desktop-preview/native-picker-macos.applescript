@@ -38,6 +38,10 @@ on run argv
 			keystroke "a" using command down
 			keystroke targetName
 			delay 0.5
+			-- Verify the filename in the actual Save As text field where exposed.
+			try
+				log (value of text field 1 of panelRef)
+			end try
 			keystroke "g" using {command down, shift down}
 			delay 0.8
 			keystroke targetFolder

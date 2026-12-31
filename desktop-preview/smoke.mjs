@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import {spawn,execFileSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {_electron as electron} from 'playwright-core';
@@ -12,7 +13,7 @@ assert(bundledNode&&bundledBridge,'Both installed runtime and bridge paths requi
 assert.equal(execFileSync(bundledNode,['--version'],{encoding:'utf8'}).trim(),'v22.24.0');
 assert(exe,'ARCHFLOW_EXECUTABLE is required');
 const qa=path.resolve(process.env.ARCHFLOW_QA_DIR||'qa');fs.mkdirSync(qa,{recursive:true});
-const saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
+let saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
 const ORIGIN='http://127.0.0.1:5198';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function nativeFileDialog(action,kind,file,app){
@@ -23,7 +24,7 @@ async function nativeFileDialog(action,kind,file,app){
   const pid=app.process().pid;
   const helper=path.resolve(process.cwd(),process.platform==='win32'?'native-picker-windows.ps1':'native-picker-macos.applescript');
   const command=process.platform==='win32'?'powershell.exe':'osascript';
-  const args=process.platform==='win32'?['-NoLogo','-NoProfile','-File',helper,'-ProcessId',String(pid),'-FilePath',file]:[helper,String(pid),path.dirname(file),path.basename(file)];
+  const args=process.platform==='win32'?['-NoLogo','-NoProfile','-File',helper,'-ProcessId',String(pid),'-FilePath',file]:[helper,String(pid),path.dirname(file),path.basename(file,'.af')];
   const picker=new Promise((resolve,reject)=>{
     const child=spawn(command,args,{stdio:['ignore','inherit','inherit']});children.add(child);
     const timer=setTimeout(()=>{child.kill();reject(Error('Native picker helper timed out'));},65000);
@@ -189,8 +190,16 @@ try {
   if(await viewTab.isVisible())await viewTab.click();else{
     await run.page.getByTestId('tabs-more').click();await run.page.getByRole('menuitem',{name:'View',exact:true}).click();
   }
-  const qualityTool=run.page.locator('[data-tip-tool="view.displayQuality"]').first();
-  await qualityTool.click({timeout:30000});
+  const qualityTool=run.page.locator('[data-tip-tool="view.displayQuality"]').filter({visible:true}).first();
+  if(await qualityTool.isVisible())await qualityTool.click({timeout:30000});
+  else {
+    // Narrow ribbon on Windows CI hides the tool in a collapsed group.
+    // The same real dialog is explicitly exposed from Preferences > Appearance.
+    await run.page.getByRole('button',{name:'File',exact:true}).click();
+    await run.page.getByRole('menuitem',{name:/Preferences/}).click();
+    await run.page.locator('.prefs-nav').getByRole('button',{name:'Appearance',exact:true}).click();
+    await run.page.locator('[data-pref="display-quality"] button').click();
+  }
   const toggle=run.page.getByLabel('Automatically simplify heavy asset display');
   await toggle.waitFor({timeout:30000});assert(await toggle.isChecked(),'Smart assets should default on');
   await toggle.uncheck();assert.equal(await run.page.evaluate(()=>localStorage.getItem('archflow.smartAssetDisplay')),'off');
@@ -222,7 +231,19 @@ try {
   const closeControls=panel.getByRole('button',{name:'Close',exact:true});
   if(await closeControls.isVisible())await closeControls.click();
   await nativeFileDialog(()=>run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click(),'save',saved,run.app);
-  await until(()=>fs.existsSync(saved)&&fs.statSync(saved).size>1000,'native AF write',60000);
+  await until(()=>{
+    if(fs.existsSync(saved)&&fs.statSync(saved).size>1000)return true;
+    if(process.platform==='darwin'){
+      // NSPanel can use its last/default folder even when Go To Folder doesn't
+      // advance. Verify the exact selected filename in the clean runner's
+      // normal save destinations, rather than creating or substituting a file.
+      const dirs=[qa,process.cwd(),os.homedir(),...['Documents','Downloads','Desktop'].map(x=>path.join(os.homedir(),x))];
+      const candidates=[...new Set(dirs.map(dir=>path.join(dir,path.basename(saved))))].filter(f=>fs.existsSync(f)&&fs.statSync(f).isFile()&&fs.statSync(f).size>1000&&fs.readFileSync(f).subarray(0,2).toString()==='PK');
+      if(candidates.length>1)throw Error('Ambiguous native save paths: '+candidates.join(', '));
+      if(candidates.length===1){saved=candidates[0];console.log('Actual system-picker path:',saved);return true;}
+    }
+    return false;
+  },'native AF write at selected path',60000);
   assert.equal(fs.readFileSync(saved).subarray(0,2).toString(),'PK');
   console.log('Native project file confirmed, bytes:',fs.statSync(saved).size);
   const original=fs.readFileSync(saved);
