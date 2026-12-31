@@ -5,7 +5,7 @@ info=json.loads((BASE/'build-info.json').read_text())
 target=BASE/'runtime'/'web'
 archive=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else BASE/'runtime'/'public-runtime.zip'
 archive.parent.mkdir(parents=True,exist_ok=True)
-assert info['version']=='1.2.1' and info['webRuntimeVersion']=='1.2.0'
+assert info['version']=='1.2.2' and info['webRuntimeVersion']=='1.2.0'
 assert info['inputAsset'].startswith('https://'), 'Runtime must be public HTTPS'
 assert len(info['inputSha256'])==64, 'Missing pinned archive SHA-256'
 if not archive.exists():
@@ -42,3 +42,4 @@ with zipfile.ZipFile(archive) as z:
     (stage/'desktop-runtime-manifest.json').write_text(json.dumps(manifest,separators=(',',':'))+'\n')
 shutil.rmtree(target,ignore_errors=True);stage.replace(target)
 print('PASS verified compiled runtime:',len(seen),'files',info['inputSha256'])
+

@@ -56,3 +56,5 @@ ARCHFLOW_QA_DIR="$HOME/qa" \
 archflow-node /qa/smoke.mjs
 echo 'PASS clean Debian offline install and full desktop workflow'
 
+
+# Native Save and Save As use the actual system picker in smoke.mjs.
