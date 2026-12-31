@@ -199,7 +199,18 @@ try {
   panel=await controls(run.page);
   await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-06',{timeout:60000});
   await panel.getByLabel('Construction reporting date',{exact:true}).press('Tab');
-  if(await panel.getByRole('button',{name:'Close',exact:true}).isVisible())await panel.getByRole('button',{name:'Close',exact:true}).click();
+  assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
+  await run.page.keyboard.press('Escape');
+  if(await panel.isVisible()) {
+    const close=run.page.getByRole('button',{name:'Close',exact:true}).last();
+    if(await close.isVisible())await close.click();
+  }
+  await panel.waitFor({state:'hidden',timeout:10000});
+  // Invoke the real keyboard shortcut with focus on a non-editable toolbar control,
+  // not a modal/input where Archflow intentionally disables command shortcuts.
+  const saveButton=run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first();
+  await saveButton.focus();
+  console.log('Ctrl+S focus:',await run.page.evaluate(()=>({tag:document.activeElement?.tagName,title:document.activeElement?.getAttribute('title')})));
   await run.page.keyboard.press('Control+s');
   await until(()=>!fs.readFileSync(saved).equals(original),'overwrite existing native handle',60000);
   console.log('PASS actual native Save As and subsequent Save overwrite');

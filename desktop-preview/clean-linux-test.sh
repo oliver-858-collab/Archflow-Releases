@@ -62,3 +62,5 @@ echo 'PASS clean Debian offline install and full desktop workflow'
 # Real GUI QA waits for the GTK location field before typing.
 
 # Electron 45 origin-scoped native file checks may omit WebContents.
+
+# Close the project-controls dialog before exercising the actual Ctrl+S shortcut.
