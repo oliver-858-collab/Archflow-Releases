@@ -15,6 +15,29 @@ const qa=path.resolve(process.env.ARCHFLOW_QA_DIR||'qa');fs.mkdirSync(qa,{recurs
 const saved=path.join(qa,'Synthetic-Archflow-Desktop-QA.af');
 const ORIGIN='http://127.0.0.1:5198';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const xdo=(...args)=>execFileSync('xdotool',args,{encoding:'utf8'});
+async function nativeFileDialog(action,kind,file){
+  const clicked=action();
+  let chooser=null;
+  await until(()=>{
+    try{
+      const ids=xdo('search','--onlyvisible','--name',kind==='save'?'^(Save|Choose|Select)':'^(Open|Choose|Select)').trim().split(/\s+/);
+      for(const id of ids){
+        if(!id)continue;
+        const title=xdo('getwindowname',id).trim();
+        if(!/Archflow.*Offline Preview/i.test(title)&&/^(Save|Open|Choose|Select)/i.test(title)){
+          chooser=id;console.log('Actual system file picker:',title);return true;
+        }
+      }
+    }catch{}return false;
+  },'real system '+kind+' dialog',30000);
+  xdo('windowfocus','--sync',chooser);
+  xdo('key','ctrl+l');
+  xdo('key','ctrl+a');
+  xdo('type','--clearmodifiers',file);
+  xdo('key','Return');
+  await clicked;
+}
 const apps=new Set(),children=new Set();
 let currentPage,lastStage='initialization';
 function stage(v){lastStage=v;console.log('QA stage:',v);}
@@ -52,8 +75,7 @@ async function start(){
   page.on('pageerror',e=>console.error('PAGE ERROR',e.message));
   await page.addInitScript(()=>{
     localStorage.setItem('lapin.prefs',JSON.stringify({flowChosen:true}));
-    Object.defineProperty(window,'showOpenFilePicker',{value:undefined,configurable:true});
-    Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});
+
   });
   await page.reload({waitUntil:'domcontentloaded',timeout:60000}); stage('reloaded; wait for BIM engine');
   await page.getByText('Engine ready',{exact:true}).waitFor({timeout:120000});
@@ -122,7 +144,7 @@ try {
   // Verify the public package is the exact approved 1.2 runtime and use its new UI.
   const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
   assert.equal(info.version,'1.2.0');
-  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.2.1');
+  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.2.2');
   assert.equal(info.webSourceCommit,'87f690927b2300660c4b8da7c2f8e8aa45f13db2');
   stage('verify runtime and open construction controls');
   let panel=await controls(run.page);
@@ -142,22 +164,22 @@ try {
   await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-05',{timeout:60000});
   await until(async()=>(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue())==='2027-01-05','reporting date');
   await run.page.screenshot({path:path.join(qa,'controls.png')});
-  // Test actual local file download through the packaged Electron session.
-  stage('save native project');
-  await run.app.evaluate(({session},file)=>{
-    globalThis.__qaDownloadStatus='pending';
-    session.defaultSession.once('will-download',(_event,item)=>{
-      item.setSavePath(file);
-      item.once('done',(_event,state)=>globalThis.__qaDownloadStatus=state);
-    });
-  },saved);
-  await run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click();
-  const save=run.page.getByRole('dialog',{name:'Save as…'});
-  await save.waitFor({timeout:40000});
-  await save.getByRole('textbox').first().fill(path.basename(saved));
-  await save.getByRole('button',{name:'OK',exact:true}).click();
-  await until(async()=>await run.app.evaluate(()=>globalThis.__qaDownloadStatus)==='completed','AF download',60000);
+  stage('save native project using real system picker');
+  assert.equal(await run.page.evaluate(()=>typeof window.showSaveFilePicker),'function','Native save picker hidden');
+  assert.equal(await run.page.evaluate(()=>typeof window.showOpenFilePicker),'function','Native open picker hidden');
+  const closeControls=panel.getByRole('button',{name:'Close',exact:true});
+  if(await closeControls.isVisible())await closeControls.click();
+  await nativeFileDialog(()=>run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click(),'save',saved);
+  await until(()=>fs.existsSync(saved)&&fs.statSync(saved).size>1000,'native AF write',60000);
   assert.equal(fs.readFileSync(saved).subarray(0,2).toString(),'PK');
+  const original=fs.readFileSync(saved);
+  panel=await controls(run.page);
+  await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-06',{timeout:60000});
+  await panel.getByLabel('Construction reporting date',{exact:true}).press('Tab');
+  if(await panel.getByRole('button',{name:'Close',exact:true}).isVisible())await panel.getByRole('button',{name:'Close',exact:true}).click();
+  await run.page.keyboard.press('Control+s');
+  await until(()=>!fs.readFileSync(saved).equals(original),'overwrite existing native handle',60000);
+  console.log('PASS actual native Save As and subsequent Save overwrite');
   await run.page.screenshot({path:path.join(qa,'model.png')});
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;
@@ -166,19 +188,17 @@ try {
   await wait(400);
   run=await start();
   stage('reopen saved native project');
-  const fileChooser=run.page.waitForEvent('filechooser',{timeout:60000});
-  await run.page.getByRole('button',{name:'Open project…',exact:true}).first().click({timeout:60000});
-  await (await fileChooser).setFiles(saved);
+  await nativeFileDialog(()=>run.page.getByRole('button',{name:'Open project…',exact:true}).first().click({timeout:60000}),'open',saved);
   connection=await bridge(run.app,run.page,'read');
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1,'Reopened geometry lost');
   stage('verify saved KES estimate and reporting date');
   panel=await controls(run.page);
   await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
   assert.match(await panel.innerText(),/KES/);
-  assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-05');
+  assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;await quitSavedApp(run.app);run=null;currentPage=null;
-  console.log('PASS 1.2.1 bundled Node / installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
+  console.log('PASS 1.2.2 bundled Node / installed desktop: created one real native wall with reviewed edit, saved AF via actual native dialog, overwrote same AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } catch(e) {
   await failureEvidence(e);
   process.exitCode=1;

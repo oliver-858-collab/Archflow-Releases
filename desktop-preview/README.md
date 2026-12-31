@@ -1,4 +1,4 @@
-# Archflow 1.2.1 Linux standalone offline patch
+# Archflow 1.2.2 Linux standalone offline patch
 
 This is the standalone Linux x86-64 packaging update for the verified Archflow 1.2.0 modelling runtime. Install the official DEB and launch the **Archflow** applications-menu entry or run `archflow-desktop`. The dedicated launcher resolves its installed executable relative to itself; the standard menu launches the installed application directly. Run `type -a archflow` if an old shell alias or local developer script shadows `archflow`. The installer deliberately does not alter unrelated, user-managed scripts, shell configuration, or projects.
 
