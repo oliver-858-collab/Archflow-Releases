@@ -5,7 +5,7 @@ info=json.loads((BASE/'build-info.json').read_text())
 target=BASE/'runtime'/'web'
 archive=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else BASE/'runtime'/'public-runtime.zip'
 archive.parent.mkdir(parents=True,exist_ok=True)
-assert info['version']=='1.2.2' and info['webRuntimeVersion']=='1.2.0'
+assert info['version']=='1.5.0' and info['webRuntimeVersion']=='1.5.0'
 assert info['inputAsset'].startswith('https://'), 'Runtime must be public HTTPS'
 assert len(info['inputSha256'])==64, 'Missing pinned archive SHA-256'
 if not archive.exists():

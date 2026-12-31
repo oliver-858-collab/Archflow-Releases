@@ -1,8 +1,8 @@
 {
   "name": "archflow-offline-preview",
   "productName": "Archflow",
-  "version": "1.2.2",
-  "description": "Archflow 1.2.2 Linux standalone offline BIM development preview",
+  "version": "1.5.0",
+  "description": "Archflow 1.5.0 Linux standalone offline BIM development preview",
   "author": "Archflow contributors",
   "license": "MIT",
   "private": true,
@@ -20,7 +20,7 @@
   "build": {
     "appId": "io.github.oliver858collab.archflow.preview",
     "productName": "Archflow",
-    "artifactName": "Archflow-1.2.2-Offline-Preview-${os}-${arch}.${ext}",
+    "artifactName": "Archflow-1.5.0-Offline-Preview-${os}-${arch}.${ext}",
     "directories": {
       "output": "dist"
     },

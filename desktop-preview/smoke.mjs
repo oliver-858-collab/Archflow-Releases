@@ -163,11 +163,42 @@ try {
   assert.equal((await change).applied,true,'Model creation failed');
   await run.page.getByRole('button',{name:'Close',exact:true}).last().click();
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1);
+  stage('select a local split-glTF asset folder and drop a reference into the model');
+  const assetFolder=path.join(qa,'QA-Local-Assets');
+  fs.mkdirSync(path.join(assetFolder,'Furniture'),{recursive:true});
+  const binary=Buffer.alloc(42);
+  [0,0,0,1,0,0,0,0,-1].forEach((x,i)=>binary.writeFloatLE(x,i*4));
+  [0,1,2].forEach((x,i)=>binary.writeUInt16LE(x,36+i*2));
+  fs.writeFileSync(path.join(assetFolder,'Furniture','triangle.bin'),binary);
+  fs.writeFileSync(path.join(assetFolder,'Furniture','QA-Asset.gltf'),JSON.stringify({asset:{version:'2.0'},buffers:[{uri:'triangle.bin',byteLength:42}],bufferViews:[{buffer:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:6}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3'},{bufferView:1,componentType:5123,count:3,type:'SCALAR'}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],nodes:[{mesh:0}],scenes:[{nodes:[0]}],scene:0}));
+  await run.page.locator('.view-tab').filter({hasText:/^Plan/}).first().click();
+  const modelPlan=run.page.getByTestId('plan');await modelPlan.waitFor({timeout:30000});
+  await run.page.getByRole('tab',{name:'Library',exact:true}).click();
+  await run.page.getByRole('tab',{name:'My asset folder',exact:true}).click();
+  const lib=run.page.getByTestId('folder-asset-browser');
+  await lib.locator('input[type=file]').setInputFiles(assetFolder);
+  const row=lib.locator('[data-asset]').filter({hasText:'QA-Asset.gltf'});await row.waitFor({timeout:30000});
+  const planBox=await modelPlan.boundingBox();assert(planBox);
+  await row.dragTo(modelPlan,{sourcePosition:{x:10,y:10},targetPosition:{x:Math.round(planBox.width*.7),y:Math.round(planBox.height*.65)}});
+  const importBox=run.page.getByRole('dialog',{name:'Import QA-Asset.glb'});await importBox.waitFor({timeout:30000});
+  await importBox.getByRole('button',{name:'OK',exact:true}).click();
+  await run.page.getByText(/Imported QA-Asset.glb: 1 reference, 1 triangles/).waitFor({timeout:60000});
+  assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcBuildingElementProxy'})).total,1,'Imported mesh is missing from the native model');
+  await run.page.getByRole('tab',{name:'Project',exact:true}).click();
+  stage('verify configured one-minute recovery checkpoint');
+  await run.page.getByRole('button',{name:'File',exact:true}).click();
+  await run.page.getByRole('menuitem',{name:/Preferences/}).click();
+  const recoveryInterval=run.page.locator('[data-field=prefs-autosave]');await recoveryInterval.waitFor({timeout:30000});
+  await recoveryInterval.selectOption('1');assert.equal(await recoveryInterval.inputValue(),'1');
+  await run.page.keyboard.press('Escape');
+  await run.page.getByText('Local recovery copy saved.',{exact:true}).waitFor({timeout:105000});
+  console.log('PASS installed local folder split glTF and timed recovery checkpoint');
+
   // Verify the public package is the exact approved 1.2 runtime and use its new UI.
   const info=await run.page.evaluate(async()=>await (await fetch('/desktop-runtime-manifest.json')).json());
-  assert.equal(info.version,'1.2.0');
-  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.2.2');
-  assert.equal(info.webSourceCommit,'87f690927b2300660c4b8da7c2f8e8aa45f13db2');
+  assert.equal(info.version,'1.5.0');
+  assert.equal(await run.app.evaluate(({app})=>app.getVersion()),'1.5.0');
+  assert.equal(info.webSourceCommit,'686c53ebc551c4ef02c6a3af0b5ee22897870055');
   stage('verify runtime and open construction controls');
   let panel=await controls(run.page);
   stage('create KES estimate');
@@ -212,7 +243,8 @@ try {
   await run.page.screenshot({path:path.join(qa,'model.png')});
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;
-  stage('close and restart installed application');
+  fs.renameSync(assetFolder,assetFolder+'.relocated');
+  stage('close and restart installed application after relocating the source asset folder');
   await quitSavedApp(run.app);run=null;currentPage=null;
   await wait(400);
   run=await start();
@@ -224,6 +256,7 @@ try {
   console.log('PASS native handle reopened from actual Recent Projects card');
   connection=await bridge(run.app,run.page,'read');
   assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcWall'})).total,1,'Reopened geometry lost');
+  assert.equal((await connection.tool('archflow_elements',{ifcClass:'IfcBuildingElementProxy'})).total,1,'Imported reference did not survive source-folder relocation and reopen');
   stage('verify saved KES estimate and reporting date');
   panel=await controls(run.page);
   await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
@@ -231,7 +264,7 @@ try {
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-06');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;await quitSavedApp(run.app);run=null;currentPage=null;
-  console.log('PASS 1.2.2 bundled Node / installed desktop: created one real native wall with reviewed edit, saved AF via actual native dialog, overwrote same AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
+  console.log('PASS 1.5.0 bundled Node / installed desktop: created one real native wall and imported split glTF from local folder, timed autosave checkpoint, saved AF via actual native dialog, overwrote same AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } catch(e) {
   await failureEvidence(e);
   process.exitCode=1;

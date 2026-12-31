@@ -1,6 +1,6 @@
-# Archflow 1.2.2 Linux standalone offline patch
+# Archflow 1.5.0 Linux standalone offline development preview
 
-This is the standalone Linux x86-64 packaging update for the verified Archflow 1.2.0 modelling runtime. Install the official DEB and launch the **Archflow** applications-menu entry or run `archflow-desktop`. The dedicated launcher resolves its installed executable relative to itself; the standard menu launches the installed application directly. Run `type -a archflow` if an old shell alias or local developer script shadows `archflow`. The installer deliberately does not alter unrelated, user-managed scripts, shell configuration, or projects.
+This is the standalone Linux x86-64 packaging and asset-library update for the verified Archflow 1.5.0 modelling runtime. Install the official DEB and launch the **Archflow** applications-menu entry or run `archflow-desktop`. The dedicated launcher resolves its installed executable relative to itself; the standard menu launches the installed application directly. Run `type -a archflow` if an old shell alias or local developer script shadows `archflow`. The installer deliberately does not alter unrelated, user-managed scripts, shell configuration, or projects.
 
 Chromium, the WebAssembly BIM engine, and a pinned Node.js 22 runtime are bundled. The Linux package still needs its normal operating-system graphics and audio libraries. Core modelling, save and reopen need neither an internet connection nor a development environment, npm, Codex, a separate browser, or system Node. No changes to the approved web app.
 
