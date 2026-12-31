@@ -22,9 +22,18 @@ async function closeApp(app){
   catch(e){try{app.process().kill('SIGKILL');}catch{};throw e;}
   finally{clearTimeout(timer);apps.delete(app);}
 }
+async function quitSavedApp(app){
+  const pid=app.process();
+  const exited=new Promise(resolve=>pid.once('exit',resolve));
+  // A clean app quit, after the downloaded file is confirmed. A synthetic QA window
+  // may still show the browser's beforeunload confirmation due to download fallback.
+  await app.evaluate(({app,BrowserWindow})=>{setTimeout(()=>{for(const w of BrowserWindow.getAllWindows())w.destroy();app.quit();},0)});
+  await Promise.race([exited,wait(15000).then(()=>{if(pid.exitCode===null)throw Error('Installed app did not quit after save');})]);
+  apps.delete(app);
+}
 async function failureEvidence(e){
   console.error('QA failure at',lastStage, e?.stack||e);
-  if(currentPage)try{await currentPage.screenshot({path:path.join(qa,'failure.png'),timeout:5000});}catch{}
+  if(currentPage)try{console.log('QA visible UI:',(await currentPage.locator('body').innerText({timeout:5000})).slice(-12000));await currentPage.screenshot({path:path.join(qa,'failure.png'),timeout:5000});}catch{}
 }
 async function until(fn,description,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await wait(200);}throw new Error('Timed out: '+description);}
 async function start(){
@@ -70,12 +79,15 @@ async function bridge(app,page,mode){
   stage('local pairing complete'); return {tool,stop:()=>{child.stdin.end();child.kill();children.delete(child);}};
 }
 async function controls(page){
-  await page.getByText('Construction',{exact:true}).first().click({timeout:60000});
+  const existing=page.getByTestId('project-controls');
+  if(await existing.isVisible()){await existing.getByRole('heading',{name:'4D · Construction programme'}).waitFor({timeout:60000});return existing;}
+  await page.getByText('Construction',{exact:true}).filter({visible:true}).first().click({timeout:60000});
   const expand=page.getByRole('button',{name:'Expand Estimate panel',exact:true});
   if(await expand.isVisible())await expand.click();
   await page.getByRole('button',{name:'Project controls',exact:true}).click({timeout:60000});
   const panel=page.getByTestId('project-controls');
   await panel.waitFor({timeout:60000});
+  await panel.getByRole('heading',{name:'4D · Construction programme'}).waitFor({timeout:60000});
   return panel;
 }
 let run, connection;
@@ -103,14 +115,17 @@ try {
   let panel=await controls(run.page);
   stage('create KES estimate');
   await panel.getByRole('button',{name:'Create KES estimate',exact:true}).click({timeout:60000});
-  await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
-  panel=run.page.getByTestId('project-controls');
+  await panel.waitFor({state:'hidden',timeout:60000});
+  panel=await controls(run.page);
   await panel.getByText('Direct estimate',{exact:true}).waitFor({timeout:60000});
   assert.match(await panel.innerText(),/KES/);
   stage('generate 4D schedule and reporting date');
   await panel.getByRole('button',{name:'Generate schedule',exact:true}).click({timeout:60000});
-  await run.page.getByRole('dialog').getByRole('button',{name:'Apply',exact:true}).click({timeout:60000});
-  if(!await panel.isVisible())await run.page.getByText('Project controls',{exact:true}).last().click({timeout:60000});
+  const gen=run.page.getByRole('dialog');
+  await gen.locator('[data-field=gen-summary]').waitFor({timeout:60000});
+  await gen.getByRole('button',{name:'Apply',exact:true}).click({timeout:60000});
+  await gen.waitFor({state:'hidden',timeout:60000});
+  panel=await controls(run.page);
   await panel.getByLabel('Construction reporting date',{exact:true}).fill('2027-01-05',{timeout:60000});
   await until(async()=>(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue())==='2027-01-05','reporting date');
   await run.page.screenshot({path:path.join(qa,'controls.png')});
@@ -123,7 +138,7 @@ try {
       item.once('done',(_event,state)=>globalThis.__qaDownloadStatus=state);
     });
   },saved);
-  await run.page.getByRole('button',{name:'Save',exact:true}).click();
+  await run.page.getByRole('button',{name:'Save',exact:true}).filter({visible:true}).first().click();
   const save=run.page.getByRole('dialog',{name:'Save as…'});
   await save.waitFor({timeout:40000});
   await save.getByRole('textbox').first().fill(path.basename(saved));
@@ -134,7 +149,7 @@ try {
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
   connection.stop();connection=null;
   stage('close and restart installed application');
-  await closeApp(run.app);run=null;currentPage=null;
+  await quitSavedApp(run.app);run=null;currentPage=null;
   await wait(400);
   run=await start();
   stage('reopen saved native project');
@@ -149,6 +164,7 @@ try {
   assert.match(await panel.innerText(),/KES/);
   assert.equal(await panel.getByLabel('Construction reporting date',{exact:true}).inputValue(),'2027-01-05');
   assert.equal(run.external.length,0,'External page requests: '+run.external.join(','));
+  connection.stop();connection=null;await quitSavedApp(run.app);run=null;currentPage=null;
   console.log('PASS standalone installed desktop: created one real native wall with reviewed edit, saved AF, restarted app, reopened AF, read model via paired localhost MCP, KES estimate and 4D reporting date preserved, zero external browser requests.');
 } catch(e) {
   await failureEvidence(e);
