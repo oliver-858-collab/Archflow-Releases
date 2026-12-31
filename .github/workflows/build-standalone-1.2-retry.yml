@@ -3,7 +3,7 @@ name: Archflow 1.2 installer QA retry
 on:
   push:
     branches: [desktop-v1.2.0-candidate]
-    paths: ['.github/workflows/build-standalone-1.2-retry.yml']
+    paths: ['.github/workflows/build-standalone-1.2-retry.yml', 'desktop-preview/smoke.mjs']
   workflow_dispatch:
 permissions:
   contents: read
