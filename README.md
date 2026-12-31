@@ -2,113 +2,154 @@
 
 <img src="media/archflow.svg" width="88" alt="Archflow logo">
 
-# Archflow 1.0
+# Archflow
 
-### Model-driven architectural design, drafting and documentation
+### From first sketch to coordinated construction information
 
-**Design the building. Develop the drawings. Coordinate the details.**
+**Architecture · Interiors · Technical documentation · 4D & 5D BIM**
 
-AEC / BIM · 2D/3D design · Version 1.0 development preview
+[**Open the web app**](https://archflow-bim.vercel.app/) &nbsp; · &nbsp; [**Download Archflow 1.2**](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-[Try in your browser](https://archflow-demo-one.vercel.app/) · [Download 1.0](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0) · [Report an issue](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+**Version 1.2.0** · Development preview · Windows · Linux · macOS
 
 </div>
 
+![Archflow dining-room design study with native geometry and camera controls](media/interior-workspace.png)
+
+*Interior design study in the Archflow 3D workspace. Actual development-build capture, not an AI-generated render.*
+
 ---
 
-## Overview
+## Get Archflow
 
-Archflow is a building design and documentation workspace that brings precise architectural drafting, editable 3D modelling and building information together. Move from initial plans to model views, interior layouts, drawing sheets and building schedules, with coordinated information in one project.
+Start in your browser, or install the standalone desktop preview. The desktop packages bundle Chromium and the local WebAssembly BIM engine. Core modelling works offline without a separately installed browser, Python or development server.
 
-The project is under active development. This is the public distribution and feedback repository; the development source repository is separate and private.
+| Platform | Download v1.2.0 | Package size |
+| :--- | :--- | ---: |
+| Web | [Open Archflow](https://archflow-bim.vercel.app/) | No installation |
+| Linux (Debian / Ubuntu / Kali, x86-64) | [Download .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-Linux-x64.deb) | 127 MB |
+| Windows (x64) | [Download Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-Windows-x64-Setup.exe) | 148 MB |
+| macOS (Apple silicon, M-series) | [Download ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-macOS-AppleSilicon.dmg) | 154 MB |
+| macOS (Intel) | [Download Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-macOS-Intel.dmg) | 158 MB |
 
-## Explore Archflow
+**[Release notes and verification files](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0)** · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
 
-| Workflow | What the application is designed to support |
-| --- | --- |
-| Architectural design | Editable walls, levels, floors, doors, windows, roofs and other building elements. |
-| Drafting | Precision drawing, lineweights, hatches, dimension styles, leaders, tags and markers. |
-| Interiors | Furniture and reusable components, cabinetry, material libraries, room styling and saved cameras. |
-| Roof modelling | Roof planes, framing geometry, eaves, fascia, soffits, gutter systems and downpipes. |
-| Documentation | Model-linked plans, sections and elevations, paper layouts, title blocks and sheet registers. |
-| BIM and coordination | IFC-oriented model information, scheduling, quantity takeoff and pre-issue checks. |
+This is the public distribution and feedback repository. The development source is maintained separately and privately.
 
-These are development-preview workflows. Some tools may remain incomplete, have performance limitations or behave differently between web and desktop builds.
+## A workspace for the whole building
 
-## Try or download Archflow
+Archflow brings architectural drafting, editable building geometry, interior layouts, linked drawing views and project information together. It is designed for practical design and documentation workflows without requiring a remote modelling service.
 
-Visit [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases) for the latest published builds, available artifacts, checksums and installation instructions. The [public browser demo](https://archflow-demo-one.vercel.app/) requires no GitHub or Vercel login. Private projects and the owner’s private ChatGPT integration are not included.
+| Workflow | What to explore |
+| :--- | :--- |
+| **Architecture** | Parametric walls, doors, windows, floors, levels, roof forms and building components. |
+| **Free modelling** | Work planes, direct solid edits, push/pull, profiles, arrays and reusable parts. |
+| **Interiors** | Furniture, cabinetry, finish zones, measured kitchen fitting, cut lists and camera views. |
+| **2D documentation** | Snapping, dimensions, tags, leaders, lineweights, hatches, plans, sections and elevations. |
+| **Sheets and presentation** | Paper layouts, A-series title blocks, styles, linked drawing views and PDF output. |
+| **BIM and delivery** | Model quantities, IFC exchange, schedules, project programmes and cost plans. |
 
-| Platform | Package / access | Status |
-| --- | --- | --- |
-| Web | [Open browser demo](https://archflow-demo-one.vercel.app/) | Public development preview |
-| Linux (x86-64) | [Offline preview .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-Linux-x64.deb) | Published; browser/WASM desktop preview |
-| Windows (x64) | [Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-Windows-x64-Setup.exe) | Published; installed and tested on Windows x64 |
-| macOS (Intel) | [Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/Archflow-1.0.0-Offline-Preview-macOS-Intel.dmg) | Published; mounted app tested on Intel macOS |
-| macOS (Apple silicon) | Standalone desktop installer | Queued; not yet released |
+### Architecture & roof modelling
 
-Only assets actually attached to a release count as published installers. Download the package matching your operating system and CPU architecture. If a package is missing, it has not been published for that platform. The automatic “Source code” archives attached by GitHub contain this distribution repository's public files, not the private application source.
+<table>
+<tr>
+<td width="50%"><img src="media/roof-model.png" alt="Native hip roof model with three glazed dormers"><br><strong>Roof geometry</strong><br>Hosted glazed dormers, roof forms and editable building elements.</td>
+<td width="50%"><img src="media/roof-configurator.png" alt="Roof configurator with geometric previews and pitch controls"><br><strong>Visual roof configurator</strong><br>Compare forms and adjust pitch, overhangs and materials.</td>
+</tr>
+</table>
 
-### Install on Linux
+### Interiors & reusable content
 
-Download the 23 MB amd64 .deb and its [SHA-256 checksum](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.0.0/SHA256SUMS.txt). From the download directory:
+<table>
+<tr>
+<td width="50%"><img src="media/interior-assets.jpg" alt="Archflow detailed interior furniture asset browser"><br><strong>Interior asset library</strong><br>Searchable furnishings and native component placement.</td>
+<td width="50%"><img src="media/opening-library.jpg" alt="Archflow parametric window library"><br><strong>Parametric openings</strong><br>Browse types, set dimensions and place hosted doors and windows.</td>
+</tr>
+<tr>
+<td width="50%"><img src="media/2d-asset-library.jpg" alt="2D furniture symbol library with plan and elevation representations"><br><strong>2D presentation assets</strong><br>Furniture and fixture representations for technical or presentation drawings.</td>
+<td width="50%"><img src="media/title-block-study.png" alt="Example A3 landscape title-block design with a floor plan"><br><strong>Drawing sheets</strong><br>A3 presentation title-block sample with north arrow and scale bar.</td>
+</tr>
+</table>
 
-```sh
-sha256sum -c SHA256SUMS.txt
-sudo apt install ./Archflow-1.0.0-Offline-Preview-Linux-x64.deb
-archflow-preview
+### Technical and presentation drawings
+
+![Native comparison of technical, grayscale presentation and soft-colour floor plan styles](media/plan-styles.png)
+
+*Native test drawing output: technical, grayscale presentation and soft-colour styles.*
+
+### 4D scheduling & 5D estimating
+
+Connect programme and cost information to the building model. Project controls include a baseline and reporting date, critical and delayed tasks, Kenya-ready working calendars, KES estimating, and material, labour, equipment and transport breakdowns. CSV reports help review quantities and estimates.
+
+<table>
+<tr>
+<td width="50%"><img src="media/project-programme.png" alt="Archflow 4D programme showing reporting date, forecast finish and task progress"><br><strong>4D · Programme</strong><br>Review task progress, forecast finish and schedule variance.</td>
+<td width="50%"><img src="media/cost-plan.png" alt="Archflow 5D cost plan showing synthetic KES estimate and planned value"><br><strong>5D · Cost plan</strong><br>Review the priced model and planned versus completed budgeted value.</td>
+</tr>
+</table>
+
+*Screenshots and drawing samples are from synthetic design studies and development tests. Interface details can differ slightly between builds. Cost figures are test data, not supplier quotations or certified valuations.*
+
+## Install and start
+
+### Linux
+
+Download the matching .deb, then run from your Downloads directory:
+
+```bash
+sudo apt install ./Archflow-1.2.0-Offline-Preview-Linux-x64.deb
 ```
 
-The offline preview uses an installed Chromium/Chrome window and Python 3.9+ (optional local MCP requires Node.js 22+). The packaged modelling engine was tested by opening, saving, restarting and reopening a synthetic project with external network requests blocked. The package is unsigned and does not yet have native installer-level or physical desktop-menu verification. Update manually through [Releases](https://github.com/oliver-858-collab/Archflow-Releases/releases).
+Launch Archflow from the application menu. If upgrading from the older 1.0 Linux browser-based preview, save your projects to .af files first: 1.2 uses a separate app profile.
 
-### Install on Windows
+### Windows
 
-Download the 145 MB x64 NSIS setup from [version 1.0](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0). It includes its own Electron browser engine and local modelling engine; no separate Chromium or Python installation is required. The setup is unsigned and not yet Authenticode-signed. Verify its checksum and install only from this official release page. The installed app passed synthetic model creation, save, restart and reopen checks on a Windows x64 runner.
+Run the x64 Setup installer and follow the installation steps. This development build is not Authenticode-signed.
 
-### Install on macOS (Intel)
+### macOS
 
-Download the Intel DMG from [version 1.0](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0), verify its checksum, open the DMG and copy Archflow into Applications. Requires macOS 13+. The mounted app passed model creation, save, restart and reopen checks on an Intel macOS runner. The development preview is not Developer ID signed or notarized; Gatekeeper may block it. The separate Apple Silicon installer is pending platform verification.
+Choose the DMG matching your processor (Apple silicon or Intel), mount it and copy Archflow into Applications. This development build is not Developer ID signed or notarized; macOS Gatekeeper may block it.
 
-### Before installing
+For all platforms, download only from the official [1.2.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0), check the matching SHA-256 digest before installation, and keep project backups. The release includes separate checksum and build information files for Windows and Apple silicon. Updates are manual for now.
 
-- Check the release notes, platform compatibility, known issues and published checksums.
-- Close other memory-intensive applications if working on a modest computer. Performance depends on model size, memory, CPU and graphics hardware.
-- Use only official release assets and keep your project backups before installing an update.
-- The web preview requires a modern desktop browser with WebAssembly and functional WebGL support. It is not intended for dependable mobile authoring.
+### First project
 
-### Getting started
+1. Create a blank building or a small practice project.
+2. Draw walls and add openings, then explore the model in 3D.
+3. Add rooms, materials, furniture, dimensions and annotations.
+4. Create linked views and sheets, then examine schedules.
+5. Open **Construction → Estimate → Project controls** to review the programme and cost plan.
+6. Save the native .af file, close the app and reopen your project.
 
-1. Open Archflow and start a blank single-storey building or a simple practice project.
-2. Create walls and openings, then explore the model in 3D.
-3. Add materials, rooms, dimensions and other annotations.
-4. Create linked drawing views, arrange sheets and examine the schedules.
-5. Save your project and verify it after reopening.
+## Release verification and limitations
 
-The native project extension is `.af`. Keep separate backups before testing an update or importing another format. Do not treat the web preview as the only copy of your work.
+- All four desktop packages passed installed or mounted synthetic-project tests: local BIM engine, native wall creation, estimate, reporting date, save, application restart and reopen. The tested workflow made zero external renderer requests.
+- The shared UI and packaged runtime build passed **5,607 UI tests**.
+- The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP pairing requires Node.js 22+ and explicit user pairing.
+- Real-world performance depends on model complexity, graphics drivers and available RAM. The 4 GB laptop target is still being evaluated.
+- The web edition needs a current desktop browser with functional WebAssembly and WebGL. It is not intended for dependable mobile authoring.
+- Complex roof junctions, imported model fidelity, large models and photographic rendering remain areas of active development. Rates and taxes are user inputs; actual spending, certified valuations and profit are not tracked by the project-controls panel.
 
-## Release quality and known limitations
-
-Archflow is **pre-release software**. It is intended for evaluation, learning and feedback. Major features are still being improved, particularly complex roof junctions, large model performance, precise drawing regeneration and interchange fidelity.
-
-Do not submit generated drawings, quantity estimates, structural or fabrication details for construction or statutory approval without independent checks and the relevant qualified professionals. Check model dimensions, view scales, material specifications and exported files. Example quantities and cost data are not supplier quotations or certified estimates.
+Archflow is **pre-release software**. Independently check dimensions, sheet scales, quantity estimates, structural and fabrication details, and exported files before construction or statutory submission. Obtain the relevant qualified professional's review where required.
 
 ## Feedback
 
-Use the [issue tracker](https://github.com/oliver-858-collab/Archflow-Releases/issues) to report reproducible problems or suggest improvements:
+Help improve Archflow by [opening an issue](https://github.com/oliver-858-collab/Archflow-Releases/issues). Include the application version, operating system, steps to reproduce, what you expected and what happened. Screenshots or a minimal synthetic project are helpful.
 
-- Include the exact release or build version, operating system, browser (for web) and any relevant error message.
-- List clear reproduction steps, what happened and what you expected.
-- If practical, attach a screenshot or small **synthetic, non-confidential** project that reproduces the problem.
-- Remove client information, personal data, project addresses, credentials, private connection links and confidential drawings before posting.
-
-Please do not submit security or privacy-sensitive reports publicly. Request a private contact method rather than attaching sensitive details to an issue.
+Do not post confidential client work, personal information, credentials, project addresses or private connection links. Request a private contact method for security-sensitive reports.
 
 ## Licence and credits
 
 Archflow is built on **Lapin**, the MIT-licensed upstream BIM project, originally copyrighted by Ciuntuc BIM Studio S.R.L. (2026). The upstream geometry kernel was originally developed in BubbleBIM Pro. Bundled components retain their applicable licence notices, which must accompany distributed software.
 
-The public release repository is not a publication of the private Archflow development source. Nothing here restricts rights granted under the upstream MIT licence or other applicable component licences.
+The public release repository is not a publication of the private Archflow development source. Nothing here restricts rights granted under the upstream MIT licence or other applicable component licences. GitHub's automatic source archives contain only this distribution repository's public files.
 
 ---
 
-**Archflow — a focused workspace for building design, technical drawings and coordinated documentation.**
+<div align="center">
+
+**Archflow** · Building design, documentation and coordination  
+[Web app](https://archflow-bim.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+
+</div>
+
