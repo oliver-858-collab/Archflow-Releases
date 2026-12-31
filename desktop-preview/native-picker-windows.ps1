@@ -51,7 +51,10 @@ while([DateTime]::UtcNow -lt $deadline){
  Start-Sleep -Milliseconds 300
 }
 if(!$chosen){
- $native=@([NativePicker]::List() | Where-Object {$_.Visible -and $_.OwnerPid -eq $ProcessId -and $_.Class -eq '#32770' -and $_.Title -eq 'Save As'})
+ $windows=@([NativePicker]::List())
+ $archflowOwners=@($windows | Where-Object {$_.Visible -and $_.Class -eq 'Chrome_WidgetWin_1' -and $_.Title -match '(?i)\bArchflow$'} | ForEach-Object {$_.Pid})
+ Write-Output ('Playwright process '+$ProcessId+'; visible Archflow top-level owner PIDs: '+($archflowOwners -join ','))
+ $native=@($windows | Where-Object {$_.Visible -and ($_.OwnerPid -eq $ProcessId -or $archflowOwners -contains $_.OwnerPid) -and $_.Class -eq '#32770' -and $_.Title -match '(?i)^\s*Save\s+As\s*$'})
  if($native.Count -eq 1){
   $w=$native[0]
   Write-Output ('Native owned Windows Save As reached; PID '+$w.Pid+' owner '+$w.OwnerPid+' HWND '+$w.Handle)
@@ -78,6 +81,7 @@ $chosen.Edit.SetFocus()
 $chosen.Edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
 $chosen.Button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 Write-Output 'Native Windows picker submitted the exact path.'
+
 
 
 
