@@ -8,9 +8,9 @@
 
 **Architecture · Interiors · Technical documentation · 4D & 5D BIM**
 
-[**Open the web app**](https://archflow-bim.vercel.app/) &nbsp; · &nbsp; [**Download Archflow 1.2**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+[**Open the web app**](https://archflow-bim.vercel.app/) &nbsp; · &nbsp; [**Download Archflow**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-**Version 1.2.2 (Linux) · 1.2.0 (Windows/macOS)** · Development preview · Windows · Linux · macOS
+**Version 1.5.0 (Linux) · 1.2.0 (Windows/macOS)** · Development preview · Windows · Linux · macOS
 
 </div>
 
@@ -27,12 +27,12 @@ Start in your browser, or install the standalone desktop preview. The desktop pa
 | Platform | Latest download | Package size |
 | :--- | :--- | ---: |
 | Web | [Open Archflow](https://archflow-bim.vercel.app/) | No installation |
-| Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.2.2 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.2-linux/Archflow-1.2.2-Offline-Preview-Linux-x64.deb) | 159 MB |
+| Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.5.0 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.0-linux/Archflow-1.5.0-Offline-Preview-Linux-x64.deb) | 152 MB |
 | Windows (x64) | [Download Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-Windows-x64-Setup.exe) | 148 MB |
 | macOS (Apple silicon, M-series) | [Download ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-macOS-AppleSilicon.dmg) | 154 MB |
 | macOS (Intel) | [Download Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.2.0/Archflow-1.2.0-Offline-Preview-macOS-Intel.dmg) | 158 MB |
 
-**[Linux 1.2.2 release and verification](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux)** · [Windows/macOS 1.2.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
+**[Linux 1.5.0 release and verification](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux)** · [Linux 1.2.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux) · [Windows/macOS 1.2.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
 
 This is the public distribution and feedback repository. The development source is maintained separately and privately.
 
@@ -97,11 +97,11 @@ Connect programme and cost information to the building model. Project controls i
 Download the matching .deb, then run from your Downloads directory:
 
 ```bash
-sudo apt install ./Archflow-1.2.2-Offline-Preview-Linux-x64.deb
+sudo apt install ./Archflow-1.5.0-Offline-Preview-Linux-x64.deb
 archflow-desktop
 ```
 
-Launch Archflow from the application menu or with `archflow-desktop`. This unique launcher avoids older development shortcuts. Linux 1.2.2 bundles Node.js 22.24.0, resolves components relative to the installed application, and needs no Codex, npm or system Node. The native file-saving permission repair is included. Normal Linux desktop libraries are still required. If upgrading from the older 1.0 Linux browser-based preview, save your projects to .af files first: 1.2 uses a separate app profile.
+Launch Archflow from the application menu or with `archflow-desktop`. This unique launcher avoids older development shortcuts. Linux 1.5.0 bundles Node.js 22.24.0, resolves components relative to the installed application, and needs no Codex, npm or system Node. The native file-saving permission repair is included. Normal Linux desktop libraries are still required. If upgrading from the older 1.0 Linux browser-based preview, save your projects to .af files first: 1.2 uses a separate app profile.
 
 ### Windows
 
@@ -111,7 +111,7 @@ Run the x64 Setup installer and follow the installation steps. This development 
 
 Choose the DMG matching your processor (Apple silicon or Intel), mount it and copy Archflow into Applications. This development build is not Developer ID signed or notarized; macOS Gatekeeper may block it.
 
-For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. Linux 1.2.2 includes its own SHA-256 checksum, build information and QA screenshots. Windows and Apple silicon 1.2.0 include separate checksum and build information files. Updates are manual for now.
+For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. Linux 1.5.0 includes its own SHA-256 checksum, build information and QA screenshots. Windows and Apple silicon 1.2.0 include separate checksum and build information files. Updates are manual for now.
 
 ### First project
 
@@ -126,8 +126,9 @@ For all platforms, download only from the official [release pages](https://githu
 
 - All four desktop packages passed installed or mounted synthetic-project tests: local BIM engine, native wall creation, estimate, reporting date, save, application restart and reopen. The tested workflow made zero external renderer requests.
 - Linux 1.2.2 passed actual installed application and modelling tests on Ubuntu and clean Debian 13, including a network-disabled launch without Node, npm, Codex or Chrome installed on the system. Native system Save As, Ctrl+S overwrite, restart and reopening via Recent Projects passed with model, estimate and reporting date preserved. [Verification evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux).
-- The shared UI and packaged runtime build passed **5,607 UI tests**.
-- The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP requires explicit user pairing. Linux 1.2.2 includes the required Node runtime and `archflow-mcp` helper; Windows and macOS 1.2.0 require Node.js 22+ for that optional integration.
+- Linux 1.5.0 adds the local asset folder and texture folder workflows, guarded larger mesh imports and configurable autosave recovery. Clean offline Debian and Ubuntu tests passed split glTF folder import, a real one-minute recovery checkpoint, native Save As/overwrite, and reopening after moving the asset folder. [Verification evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux).
+- The 1.5.0 runtime passed **5,638 UI tests** and packaged BIM regressions. Source import and converted geometry remain memory-bounded; external mesh textures are not reconstructed by the native importer.
+- The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP requires explicit user pairing. Linux 1.5.0 includes the required Node runtime and `archflow-mcp` helper; Windows and macOS 1.2.0 require Node.js 22+ for that optional integration.
 - Real-world performance depends on model complexity, graphics drivers and available RAM. The 4 GB laptop target is still being evaluated.
 - The web edition needs a current desktop browser with functional WebAssembly and WebGL. It is not intended for dependable mobile authoring.
 - Complex roof junctions, imported model fidelity, large models and photographic rendering remain areas of active development. Rates and taxes are user inputs; actual spending, certified valuations and profit are not tracked by the project-controls panel.
@@ -154,6 +155,7 @@ The public release repository is not a publication of the private Archflow devel
 [Web app](https://archflow-bim.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
+
 
 
 
