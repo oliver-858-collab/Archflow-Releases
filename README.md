@@ -8,9 +8,9 @@
 
 **Architecture · Interiors · Technical documentation · 4D & 5D BIM**
 
-[**Open the 1.5.2 web preview**](https://archflow-152-preview.vercel.app/) &nbsp; · &nbsp; [**Download Archflow**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+[**Open the 1.5.3 web preview**](https://archflow-153-preview.vercel.app/) &nbsp; · &nbsp; [**Download Archflow**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-**Version 1.5.2 (Windows, Linux and macOS)** · Development preview · Windows · Linux · macOS
+**Version 1.5.3 (Windows, Linux and macOS)** · Development preview · Windows · Linux · macOS
 
 </div>
 
@@ -26,19 +26,29 @@ Start in your browser, or install the standalone desktop preview. The desktop pa
 
 | Platform | Latest download | Package size |
 | :--- | :--- | ---: |
-| Web | [Open Archflow 1.5.2](https://archflow-152-preview.vercel.app/) | No installation |
-| Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.5.2 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.2-linux/Archflow-1.5.2-Offline-Preview-Linux-x64.deb) | 173 MiB |
-| Windows (x64) | [Download 1.5.2 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.2-windows-x64/Archflow-1.5.2-Offline-Preview-Windows-x64-Setup.exe) | 182 MiB |
-| macOS (Apple silicon, M-series) | [Download 1.5.2 ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.2-macos-apple-silicon/Archflow-1.5.2-Offline-Preview-macOS-AppleSilicon.dmg) | 202 MiB |
-| macOS (Intel) | [Download 1.5.2 Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.2-macos-intel/Archflow-1.5.2-Offline-Preview-macOS-Intel.dmg) | 208 MiB |
+| Web | [Open Archflow 1.5.3](https://archflow-153-preview.vercel.app/) | No installation |
+| Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.5.3 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-linux/Archflow-1.5.3-Offline-Preview-Linux-x64.deb) | 173 MiB |
+| Windows (x64) | [Download 1.5.3 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-windows-x64/Archflow-1.5.3-Offline-Preview-Windows-x64-Setup.exe) | 182 MiB |
+| macOS (Apple silicon, M-series) | [Download 1.5.3 ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-macos-apple-silicon/Archflow-1.5.3-Offline-Preview-macOS-AppleSilicon.dmg) | 202 MiB |
+| macOS (Intel) | [Download 1.5.3 Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-macos-intel/Archflow-1.5.3-Offline-Preview-macOS-Intel.dmg) | 208 MiB |
 
-**[Linux 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-linux)** · [Windows 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-windows-x64) · [macOS Apple Silicon 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-apple-silicon) · [macOS Intel 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-intel) · [Previous web preview](https://archflow-bim.vercel.app/)
+**[Linux 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-linux)** · [Windows 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-windows-x64) · [macOS Apple Silicon 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-apple-silicon) · [macOS Intel 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-intel)
+
+**[Linux 1.5.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-linux)** · [Windows 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-windows-x64) · [macOS Apple Silicon 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-apple-silicon) · [macOS Intel 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-intel) · [1.5.2 web preview](https://archflow-152-preview.vercel.app/) · [Earlier web preview](https://archflow-bim.vercel.app/)
 
 **[Linux 1.5.1 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-linux)** · [Linux 1.5.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.0-linux) · [Linux 1.2.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.2-linux) · [Windows x64 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-windows-x64) · [macOS Apple Silicon 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-apple-silicon) · [macOS Intel 1.5.1](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.1-macos-intel) · [Windows/macOS 1.2.0 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.2.0) · [Earlier 1.0 release](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.0.0)
 
 This is the public distribution and feedback repository. The development source is maintained separately and privately.
 
-## New in 1.5.2
+## New in 1.5.3
+
+- **Offline Workflow Studio:** Open **Ask Me → Workflow studio** to enter exact parameters, choose a reusable preset and preview ordered steps. The built-in assistant uses a bounded offline command grammar; it does not need an API key or model download.
+- Build reviewed one- or two-room rectangular layouts with native walls, a shared partition, slab, rooms, hosted doors/windows and schedules. A successful reviewed compound edit is one Undo step; failed validation leaves no partial edit.
+- Query model counts, materials, named walls and quantities, and make scoped bulk wall-height edits. Saved presets stay in the app profile across restarts and projects; pending edits do not.
+- Place images on model or paper views, set exact widths and calibrate two picked points using a known distance. Images persist in native project files and can be exported with sheets.
+- All four desktop installers passed installed-app acceptance tests. [Compiled offline runtime](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v1.5.3) has build provenance and notices; use the platform installers above for desktop operation.
+
+## Introduced in 1.5.2
 
 - Register multiple named asset libraries once; the desktop app remembers folders, tags and favourites across projects and restarts. Matching JPG preview thumbnails stay out of the model list.
 - Register reusable image texture libraries; use standalone images to create materials with metric repeat sizes, rotation and offsets in Texture Studio.
@@ -106,21 +116,21 @@ Connect programme and cost information to the building model. Project controls i
 Download the matching .deb, then run from your Downloads directory:
 
 ```bash
-sudo apt install ./Archflow-1.5.2-Offline-Preview-Linux-x64.deb
+sudo apt install ./Archflow-1.5.3-Offline-Preview-Linux-x64.deb
 archflow-desktop
 ```
 
-Launch Archflow from the application menu or with `archflow-desktop`. This unique launcher avoids older development shortcuts. Linux 1.5.2 bundles Node.js 22.24.0, resolves components relative to the installed application, and needs no Codex, npm or system Node. The native file-saving permission repair is included. Normal Linux desktop libraries are still required. If upgrading from the older 1.0 Linux browser-based preview, save your projects to .af files first: 1.2 uses a separate app profile.
+Launch Archflow from the application menu or with `archflow-desktop`. This unique launcher avoids older development shortcuts. Linux 1.5.3 bundles Node.js 22.24.0, resolves components relative to the installed application, and needs no Codex, npm or system Node. The native file-saving permission repair is included. Normal Linux desktop libraries are still required. If upgrading from the older 1.0 Linux browser-based preview, save your projects to .af files first: 1.2 uses a separate app profile.
 
 ### Windows
 
-Run the x64 Setup installer and follow the installation steps. Version 1.5.2 bundles the required Node.js runtime and repairs native file saving. This development build is not Authenticode-signed.
+Run the x64 Setup installer and follow the installation steps. Version 1.5.3 bundles the required Node.js runtime and repairs native file saving. This development build is not Authenticode-signed.
 
 ### macOS
 
-Choose the DMG matching your processor (Apple silicon or Intel), mount it and copy Archflow into Applications. The 1.5.2 macOS apps bundle Node.js and the verified offline runtime; macOS 13 or later is required. These development builds are not Developer ID signed or notarized; macOS Gatekeeper may block them.
+Choose the DMG matching your processor (Apple silicon or Intel), mount it and copy Archflow into Applications. The 1.5.3 macOS apps bundle Node.js and the verified offline runtime; macOS 13 or later is required. These development builds are not Developer ID signed or notarized; macOS Gatekeeper may block them.
 
-For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. All four 1.5.2 releases include SHA-256 checksums and build information; 1.5.1 releases also include QA screenshots. Updates are manual for now.
+For all platforms, download only from the official [release pages](https://github.com/oliver-858-collab/Archflow-Releases/releases), check the matching SHA-256 digest before installation, and keep project backups. All four 1.5.3 releases include SHA-256 checksums and build information; 1.5.1 releases also include QA screenshots. Updates are manual for now.
 
 ### First project
 
@@ -129,10 +139,12 @@ For all platforms, download only from the official [release pages](https://githu
 3. Add rooms, materials, furniture, dimensions and annotations.
 4. Create linked views and sheets, then examine schedules.
 5. Open **Construction → Estimate → Project controls** to review the programme and cost plan.
-6. Save the native .af file, close the app and reopen your project.
+6. Open **Ask Me → Workflow studio**, choose a workflow, configure exact inputs, review its proposed steps and apply.
+7. Save the native .af file, close the app and reopen your project.
 
 ## Release verification and limitations
 
+- Archflow 1.5.3 passed 708 native regressions, 65 focused UI tests, seven bridge/security tests, a production WASM/UI build and actual installed or mounted acceptance on Linux, Windows x64 and both Mac architectures. Tests include an exact 12-step dependent two-room workflow, one-step Undo and validation rollback, project-local queries, reusable preset restart, raster placement and two-point calibration, and native file persistence. The Linux package also passed a clean network-disabled Debian trixie normal launcher test. Browser and desktop core workflows were verified without external renderer requests; the local assistant is deterministic, not a general-purpose AI model. The rectangular workflow specifies core centreline dimensions; actual measured clear area accounts for wall thickness and finishes.
 - All four 1.5.2 desktop installers passed actual installed or mounted acceptance tests on their respective platforms, including native saving and reopening, timed recovery, registered asset and texture libraries, and one-device AI pairing across two projects with reviewed edits, read-only mode and revocation. Linux additionally passed clean Debian 13 offline install and launch with the bundled runtime. The 1.5.2 web preview checksum was verified; live account-linked AI service functionality depends on authenticated configuration.
 - On a synthetic 124,000-triangle reference in paired WASM tests, first placement improved from 13.67 to 9.61 seconds and repeat placement from 11.06 to 0.13 seconds; exported geometry remained intact. These are controlled engine measurements, not guaranteed user-device timings. Lower-detail generation still contributes to first-placement latency.
 
@@ -166,7 +178,7 @@ The public release repository is not a publication of the private Archflow devel
 <div align="center">
 
 **Archflow** · Building design, documentation and coordination  
-[Web app](https://archflow-152-preview.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+[Web app](https://archflow-153-preview.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
 
