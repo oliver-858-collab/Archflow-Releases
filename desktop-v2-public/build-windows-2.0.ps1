@@ -184,11 +184,17 @@ require('isolated-profile' in start and '2.0.0' in start and 'remember.uncheck' 
 (work/'smoke-v20.mjs').write_text(start+r"""
 async function addWall(run,connection,storeyId,y){
   const change=connection.tool('archflow_request_edit',{title:'Synthetic QA wall',steps:[{command:'architecture.addWall',args:{storeyId,x1:0,y1:y,x2:4,y2:y,height:3}}]});
-  await run.page.getByRole('button',{name:'AI Connect – review edit'}).click({timeout:40000});
-  await run.page.getByText('Review proposed changes',{exact:true}).waitFor({timeout:40000});
-  await run.page.getByRole('button',{name:'Approve and apply'}).click();
+  // Match the exact 2.0 pending-review button's public CSS and visible text
+  // without depending on an en-dash's Windows shell/log encoding.
+  const review=run.page.locator('button.af-ai-connect-button.review').filter({hasText:/^\s*AI review\s*$/});
+  await review.waitFor({timeout:40000});
+  assert.equal(await review.count(),1,'Unique pending AI review button');
+  await review.click();
+  const dialog=run.page.getByRole('dialog',{name:'AI Connect',exact:true});
+  await dialog.getByText('Review proposed changes',{exact:true}).waitFor({timeout:40000});
+  await dialog.getByRole('button',{name:'Approve and apply'}).click();
   assert.equal((await change).applied,true);
-  await run.page.getByRole('button',{name:'Close',exact:true}).last().click();
+  await dialog.locator('button[title="Close"]').click();
 }
 let run,connection;
 try {
