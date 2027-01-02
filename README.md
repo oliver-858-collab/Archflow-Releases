@@ -10,7 +10,7 @@
 
 [**Open Archflow 2.0**](https://archflow-20.vercel.app/) &nbsp; · &nbsp; [**2.0 release notes & runtime**](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0) &nbsp; · &nbsp; [**Desktop downloads**](#get-archflow) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-**Version 2.0.0** · Web, Linux x64 and Intel Mac available · Windows and Apple Silicon 2.0 in testing · Development preview
+**Version 2.0.0** · Web, Linux x64, Windows x64 and Intel Mac available · Apple Silicon 2.0 pending native test · Development preview
 
 </div>
 
@@ -22,7 +22,7 @@
 
 ## Get Archflow
 
-**Archflow 2.0 is now available on the web.** Its compiled runtime ZIP is published on GitHub but is not a standalone installer. The Linux x64 and Intel Mac 2.0 installers have passed native application acceptance. Windows and Apple Silicon 2.0 remain in testing; verified 1.5.3 installers are available as fallbacks.
+**Archflow 2.0 is now available on the web.** Its compiled runtime ZIP is published on GitHub but is not a standalone installer. The Linux x64, Windows x64 and Intel Mac 2.0 installers have passed native application acceptance. Apple Silicon 2.0 is pending native acceptance; verified 1.5.3 installers are available as fallbacks.
 
 Start in your browser, or install the standalone desktop preview. The desktop packages bundle Chromium and the local WebAssembly BIM engine. Core modelling works offline without a separately installed browser, Python or development server.
 
@@ -31,7 +31,7 @@ Start in your browser, or install the standalone desktop preview. The desktop pa
 | Web (2.0.0) | [Open Archflow 2.0](https://archflow-20.vercel.app/) | No installation |
 | Compiled runtime (2.0.0; not an installer) | [Release notes and ZIP](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0) | 31.8 MiB |
 | Linux (Debian / Ubuntu / Kali, x86-64) | [Download 2.0.0 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v2.0.0-linux/Archflow-2.0.0-Offline-Preview-Linux-x64.deb) | 139 MiB |
-| Windows (x64) | [Download 1.5.3 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-windows-x64/Archflow-1.5.3-Offline-Preview-Windows-x64-Setup.exe) | 182 MiB |
+| Windows (x64) | [Download 2.0.0 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v2.0.0-windows-x64/Archflow-2.0.0-Offline-Preview-Windows-x64-Setup.exe) | 163 MiB |
 | macOS (Apple silicon, M-series) | [Download 1.5.3 ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-macos-apple-silicon/Archflow-1.5.3-Offline-Preview-macOS-AppleSilicon.dmg) | 202 MiB |
 | macOS (Intel) | [Download 2.0.0 Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v2.0.0-macos-intel/Archflow-2.0.0-Offline-Preview-macOS-Intel.dmg) | 209 MiB |
 
@@ -49,7 +49,7 @@ This is the public distribution and feedback repository. The development source 
 - Improved annotation controls, drawing views, sheets, schedules and model quantities.
 - IFC4/IFC4.3 and DXF exchange, BCF/IDS review, model revision comparison and 4D/5D project controls.
 - Shared geometry for repeated imported assets, improved note selection, keyboard and touch controls, and legacy-project compatibility.
-- **Verification:** 4,811 native checks passed (one optional external corpus fixture skipped), 5,707 UI tests passed and optimized browser and synthetic-house workflows were verified. Physical 4 GB performance and complete large drawing-set publishing remain unverified. Linux x64 and Intel Mac 2.0 native acceptance passed, including actual installed model editing, native save/overwrite and restart/reopen; Windows and Apple Silicon 2.0 remain in testing.
+- **Verification:** 4,811 native checks passed (one optional external corpus fixture skipped), 5,707 UI tests passed and optimized browser and synthetic-house workflows were verified. Physical 4 GB performance and complete large drawing-set publishing remain unverified. Linux x64, Windows x64 and Intel Mac 2.0 native acceptance passed, including actual installed model editing, native save/overwrite and restart/reopen; Apple Silicon 2.0 is pending native acceptance.
 
 [Read the 2.0 release notes](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0).
 
@@ -157,7 +157,7 @@ For all platforms, download only from the official [release pages](https://githu
 
 ## Release verification and limitations
 
-- 2.0.0 Linux x64 and Intel Mac passed native package checks and actual standalone launch, reviewed two-wall authoring, OS Save As, overwrite, restart and reopen. Every one of the 784 compiled runtime files matches the released 2.0 runtime. [Linux test evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v2.0.0-linux) · [Intel Mac test evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v2.0.0-macos-intel). These installed-app gates supplement the 4,811 native and 5,707 UI checks on the identical engine and UI; they are not full project retests on each OS.
+- 2.0.0 Linux x64, Windows x64 and Intel Mac passed native package checks and actual standalone launch, reviewed two-wall authoring, OS Save As, overwrite, restart and reopen. Every one of the 784 compiled runtime files matches the released 2.0 runtime. [Linux test evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v2.0.0-linux) · [Intel Mac test evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v2.0.0-macos-intel) · [Windows test evidence](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v2.0.0-windows-x64). These installed-app gates supplement the 4,811 native and 5,707 UI checks on the identical engine and UI; they are not full project retests on each OS.
 
 - Archflow 1.5.3 passed 708 native regressions, 65 focused UI tests, seven bridge/security tests, a production WASM/UI build and actual installed or mounted acceptance on Linux, Windows x64 and both Mac architectures. Tests include an exact 12-step dependent two-room workflow, one-step Undo and validation rollback, project-local queries, reusable preset restart, raster placement and two-point calibration, and native file persistence. The Linux package also passed a clean network-disabled Debian trixie normal launcher test. Browser and desktop core workflows were verified without external renderer requests; the local assistant is deterministic, not a general-purpose AI model. The rectangular workflow specifies core centreline dimensions; actual measured clear area accounts for wall thickness and finishes.
 - All four 1.5.2 desktop installers passed actual installed or mounted acceptance tests on their respective platforms, including native saving and reopening, timed recovery, registered asset and texture libraries, and one-device AI pairing across two projects with reviewed edits, read-only mode and revocation. Linux additionally passed clean Debian 13 offline install and launch with the bundled runtime. The 1.5.2 web preview checksum was verified; live account-linked AI service functionality depends on authenticated configuration.
@@ -196,3 +196,4 @@ The public release repository is not a publication of the private Archflow devel
 [Web app (2.0)](https://archflow-20.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
+
