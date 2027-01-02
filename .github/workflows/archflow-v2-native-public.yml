@@ -1,0 +1,118 @@
+name: Archflow 2.0 native desktop release gates
+on:
+  push:
+    branches: [desktop-v2.0-public-packaging]
+    paths: ['.github/workflows/archflow-v2-native-public.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: archflow-v2-native-public
+  cancel-in-progress: false
+jobs:
+  native:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+            filename: Archflow-2.0.0-Offline-Preview-Linux-x64.deb
+            output: release-2.0
+          - platform: windows-x64
+            runner: windows-2022
+            filename: Archflow-2.0.0-Offline-Preview-Windows-x64-Setup.exe
+            output: windows-release-2.0
+          - platform: macos-apple-silicon
+            runner: macos-15
+            filename: Archflow-2.0.0-Offline-Preview-macOS-AppleSilicon.dmg
+            output: release-2.0
+          - platform: macos-intel
+            runner: macos-15-intel
+            filename: Archflow-2.0.0-Offline-Preview-macOS-Intel.dmg
+            output: release-2.0
+    runs-on: ${{ matrix.runner }}
+    if: github.repository == 'oliver-858-collab/Archflow-Releases' && github.ref_name == 'desktop-v2.0-public-packaging'
+    timeout-minutes: 35
+    env:
+      ARCHFLOW_RELEASE_PLATFORM: ${{ matrix.platform }}
+      ARCHFLOW_RELEASE_FILENAME: ${{ matrix.filename }}
+      ARCHFLOW_RELEASE_OUTPUT: ${{ matrix.output }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linux standalone build and real native install, save, overwrite, restart and reopen
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://github.com/oliver-858-collab/Archflow-Releases/releases/download
+          curl -fLsS --retry 2 "$BASE/v1.5.3-linux/Archflow-1.5.3-Offline-Preview-Linux-x64.deb" -o previous.deb
+          curl -fLsS --retry 2 "$BASE/runtime-v2.0.0/Archflow-2.0.0-Offline-Runtime.zip" -o runtime.zip
+          python3 desktop-v2-public/repack-linux.py previous.deb runtime.zip "$ARCHFLOW_RELEASE_OUTPUT"
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xdotool "./$ARCHFLOW_RELEASE_OUTPUT/$ARCHFLOW_RELEASE_FILENAME"
+          cd desktop-v2-public
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.66.1
+          ARCHFLOW_QA_DIR="$GITHUB_WORKSPACE/$ARCHFLOW_RELEASE_OUTPUT/qa" xvfb-run -a -s '-screen 0 1920x1080x24' node linux-native-smoke.mjs
+          cd ..
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path('release-2.0/BUILD-INFO.json')
+          d=json.loads(p.read_text());d['verification']='PASS: native installed Ubuntu x64 app, bundled Node, native model, GTK Save As, same-file overwrite, restart and recent reopen, zero external renderer requests.'
+          p.write_text(json.dumps(d,indent=2)+'\n')
+          PY
+      - name: Windows x64 standalone NSIS build and installed acceptance
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./desktop-v2-public/build-windows-2.0.ps1
+      - name: macOS architecture-specific DMG build and native installed acceptance
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash desktop-v2-public/macos-repack.sh "$ARCHFLOW_RELEASE_PLATFORM" "$GITHUB_WORKSPACE/$ARCHFLOW_RELEASE_OUTPUT"
+      - name: Verify installer provenance, checksum and synthetic evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path(os.environ['ARCHFLOW_RELEASE_OUTPUT']);name=os.environ['ARCHFLOW_RELEASE_FILENAME'];p=root/name
+          build=json.loads((root/'BUILD-INFO.json').read_text(encoding='utf-8-sig'))
+          with p.open('rb') as stream: sha=hashlib.file_digest(stream,'sha256').hexdigest()
+          expected=(root/'SHA256SUMS.txt').read_text(encoding='utf-8-sig').strip().split()
+          assert expected==[sha,name]
+          assert build['version']==build['engineVersion']==build['webRuntimeVersion']=='2.0.0'
+          assert build['webSourceCommit']==build['engineSourceCommit']=='d8bff2d3fa4fcc784c90ca5952d56d175e67430a'
+          assert 'PASS' in build['verification'] and p.stat().st_size>100_000_000
+          assert len(list(root.rglob('*.png')))>=2
+          print('PASS native gate + installer digest',sha)
+          PY
+      - name: Publish only the tested platform as a versioned prerelease
+        # The package is emitted from an actual native install/mount gate; a failed
+        # platform never reaches this step. No artifact storage or private checkout.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v2.0.0-$ARCHFLOW_RELEASE_PLATFORM"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing release $tag preserved; no overwrite"; exit 1
+          fi
+          notes="Archflow 2.0.0 standalone offline development preview ($ARCHFLOW_RELEASE_PLATFORM). Uses exactly the already published 2.0 compiled runtime (all 784 manifest files) and the previously verified public desktop shell. The job passed native installed or mounted application identity, bundled Node, synthetic native model, native Save As, overwrite, restart and reopen. See BUILD-INFO and SHA256SUMS. This is an unsigned or ad-hoc signed development preview; not notarized on macOS. Physical 4 GB device performance and complete project-specific validation remain unverified. Existing releases and source privacy are unchanged."
+          cd "$ARCHFLOW_RELEASE_OUTPUT"
+          files=("$ARCHFLOW_RELEASE_FILENAME" SHA256SUMS.txt BUILD-INFO.json)
+          for png in ./*.png ./qa/*.png; do [[ -f "$png" ]] && files+=("$png") || true; done
+          for item in native-gate.json QA.log; do [[ -f "$item" ]] && files+=("$item") || true; done
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Archflow 2.0.0 offline desktop — $ARCHFLOW_RELEASE_PLATFORM" --notes "$notes" --prerelease --latest=false
