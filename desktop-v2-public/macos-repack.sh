@@ -171,9 +171,84 @@ exeName="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents
 test "$exeName" = Archflow || test "$exeName" = archflow
 file "$app/Contents/MacOS/$exeName"
 test "$(lipo -archs "$app/Contents/MacOS/$exeName")" = "$machine"
-# Previous downloads were unsigned/unnotarized development previews. Ad-hoc
-# sign modified outer bundle; preserve existing inner signatures/entitlements.
-codesign --force --sign - --timestamp=none "$app"
+# Previous downloads were unsigned/unnotarized development previews.
+# Sign actual nested code bottom-up, then each containing bundle, then the
+# modified outer .app. Do not change Electron fuses, Gatekeeper or security.
+# Leave already valid leaf/nested signatures alone. If a nested signature is
+# absent or invalid, renew it ad-hoc with the existing entitlements (if any).
+# Do not use codesign --deep for signing: each nested object is identified.
+python3 - "$app" > "$work/sign-plan.nul" <<'PY_SIGN_PLAN'
+import os, pathlib, plistlib, subprocess, sys
+root=pathlib.Path(sys.argv[1]).resolve()
+bundles=[root]
+regular=[]
+suffixes={'.app','.framework','.xpc','.appex','.bundle','.plugin'}
+for current, dirs, files in os.walk(root,followlinks=False):
+    base=pathlib.Path(current)
+    for d in dirs:
+        q=base/d
+        if not q.is_symlink() and q.suffix.lower() in suffixes: bundles.append(q)
+    for f in files:
+        q=base/f
+        if q.is_symlink() or not q.is_file(): continue
+        # Signature targets are Mach-O, not normal resource files.
+        with q.open('rb') as stream: magic=stream.read(4)
+        if magic.hex() not in {'feedface','cefaedfe','feedfacf','cffaedfe','cafebabe','bebafeca','cafebabf','bfbafeca'}: continue
+        desc=subprocess.check_output(['/usr/bin/file','-b',str(q)],text=True)
+        if 'Mach-O' in desc: regular.append(q)
+# Bundle signing signs its own executable. Leave those executables to their
+# enclosing bundle to avoid stripping bundle resource seals/entitlements.
+main=set(); code_bundles=[]
+for b in bundles:
+    layouts=(
+        (b/'Contents'/'Info.plist',b/'Contents'/'MacOS'),
+        (b/'Resources'/'Info.plist',b),
+        (b/'Versions'/'Current'/'Resources'/'Info.plist',b/'Versions'/'Current'),
+        (b/'Info.plist',b),
+    )
+    own=None
+    for info,where in layouts:
+        if not info.is_file():continue
+        name=plistlib.loads(info.read_bytes()).get('CFBundleExecutable')
+        if isinstance(name,str) and (where/name).is_file():
+            own=(where/name).resolve();break
+    # Resource-only bundles aren't code and should not be signed as code.
+    if own is None:
+        if b==root or b.suffix in {'.framework','.app','.xpc','.appex'}:raise RuntimeError('Cannot identify bundle executable: '+str(b))
+        continue
+    main.add(own);code_bundles.append(b)
+# All leaf binaries before their containing code bundles. Deepest bundle
+# first (framework helpers before framework, framework before outer app).
+plan=[('leaf',q) for q in regular if q.resolve() not in main]
+plan += [('bundle',q) for q in sorted(code_bundles,key=lambda v:len(v.parts),reverse=True) if q!=root]
+plan.append(('outer',root))
+for kind,q in plan:
+    sys.stdout.buffer.write(kind.encode()+b'\0'+os.fsencode(q)+b'\0')
+PY_SIGN_PLAN
+sign_one(){
+ local kind="$1" target="$2" ent="$work/sign-entitlements.plist"
+ local -a verify=(--verify --strict)
+ if [[ "$kind" != leaf ]]; then verify+=(--deep); fi
+ if [[ "$kind" != outer ]] && codesign "${verify[@]}" "$target" >/dev/null 2>&1; then
+   echo "Retained valid nested signature: ${target##*/}"
+   return 0
+ fi
+ rm -f "$ent"
+ # The -d query reads the existing signature, even if its resource seal is
+ # now stale. Preserve the prior entitlements, not identity requirements.
+ # If unsigned, no entitlements are present.
+ if codesign -d --entitlements :- "$target" >"$ent" 2>/dev/null && [[ -s "$ent" ]]; then
+    /usr/bin/plutil -lint "$ent" >/dev/null
+    codesign --force --sign - --timestamp=none --entitlements "$ent" "$target"
+ else
+    codesign --force --sign - --timestamp=none "$target"
+ fi
+ codesign "${verify[@]}" "$target"
+ echo "Ad-hoc signed and verified: ${target##*/}"
+}
+while IFS= read -r -d '' kind && IFS= read -r -d '' target; do
+ sign_one "$kind" "$target"
+done < "$work/sign-plan.nul"
 codesign --verify --deep --strict --verbose=2 "$app"
 ln -s /Applications "$work/image/Applications"
 hdiutil create -volname 'Archflow 2.0.0' -srcfolder "$work/image" -format UDZO -fs HFS+ "$work/$installer"
