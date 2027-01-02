@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') {
   throw 'Run only in an isolated GitHub Actions Windows x64 runner'
 }
-$root=Join-Path $env:RUNNER_TEMP 'archflow-public-2.0-windows-x64'
+$root=Join-Path $env:RUNNER_TEMP 'af20w'
 if(Test-Path $root){throw 'Fresh runner directory required'}
 New-Item -ItemType Directory -Path $root | Out-Null
 Set-Location $root
@@ -40,13 +40,13 @@ AssertHash $oldInstaller $oldSha
 Download "$baseUrl/runtime-v2.0.0/$runtimeName" $runtimeZip
 AssertHash $runtimeZip $runtimeSha
 if((Get-Item $runtimeZip).Length -ne 33350508){throw 'Runtime byte length mismatch'}
-$old=Join-Path $root 'prior-installed'
+$old=Join-Path $root 'old'
 Install-Nsis $oldInstaller $old
 $oldResources=Join-Path $old 'resources'
 $oldNode=Join-Path $oldResources 'node/bin/node.exe'
 if((& $oldNode --version).Trim() -ne 'v22.24.0' -or (& $oldNode -p 'process.arch').Trim() -ne 'x64'){throw 'Prior public package Node mismatch'}
 $nodeHash=Digest $oldNode
-$work=Join-Path $root 'build'
+$work=Join-Path $root 'b'
 New-Item -ItemType Directory -Path $work | Out-Null
 Set-Location $work
 foreach($n in @('package.json','package-lock.json','icons.cjs','icons.json','native-picker-windows.ps1','smoke.mjs')) {
@@ -78,7 +78,11 @@ def verify_tree(root, archive):
         expected={x['path']: x for x in m['files']}
         require(len(expected)==len(m['files'])==784,'manifest count')
         names={x.relative_to(root).as_posix() for x in root.rglob('*') if x.is_file()}
-        require(names==set(expected)|{'desktop-runtime-manifest.json'},'missing/stale installed web files')
+        wanted=set(expected)|{'desktop-runtime-manifest.json'}
+        missing=sorted(wanted-names)
+        extra=sorted(names-wanted)
+        print('Runtime tree verification:',root,'expected',len(wanted),'found',len(names),'maximum path length',max(len(str(root.joinpath(*pathlib.PurePosixPath(n).parts))) for n in wanted))
+        require(not missing and not extra,'missing/stale installed web files: missing='+json.dumps(missing)+' extra='+json.dumps(extra))
         require((root/'desktop-runtime-manifest.json').read_bytes()==manifest_data,'manifest bytes')
         for name,r in expected.items():
             p=root.joinpath(*pathlib.PurePosixPath(name).parts)
@@ -87,8 +91,18 @@ def verify_tree(root, archive):
         require(build['version']==build['engineVersion']==v and build['commit']==build['engineSourceCommit']==commit and build['publicEdition'] is True,'build identity')
         require((root/'LICENSE').is_file() and (root/'THIRD-PARTY-NOTICES').is_dir(),'missing licence/credits')
     print('PASS exact 784 compiled files plus manifest and build identity')
-if len(sys.argv)>4 and sys.argv[4]=='verify':
-    verify_tree(old/'resources'/'web',archive)
+if len(sys.argv)>4 and sys.argv[4] in ('verify','copy-web'):
+    target=old/'resources'/'web'
+    if sys.argv[4]=='copy-web':
+        require((old/'Archflow.exe').is_file(),'unpacked application missing')
+        require(not target.exists(),'unexpected preexisting unpacked runtime directory')
+        source=work/'runtime'/'web'
+        verify_tree(source,archive)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        # Direct exact copy, avoiding electron-builder extraResources' filtering.
+        shutil.copytree(source,target)
+        print('PASS copied exact runtime directly into unpacked application')
+    verify_tree(target,archive)
     sys.exit(0)
 resources=old/'resources'
 # Decode the tiny installed ASAR's standard Chromium pickle header; extract only explicitly allowed names.
@@ -142,6 +156,12 @@ pkg['description']='Archflow 2.0.0 standalone offline BIM development preview'
 pkg['build']['artifactName']='Archflow-2.0.0-Offline-Preview-Windows-x64-Setup.exe'
 pkg['build']['nsis']['artifactName']=pkg['build']['artifactName']
 pkg['build']['nsis']['deleteAppDataOnUninstall']=False
+# The unpacked native shell is built first, then all verified public runtime
+# files are copied as-is before creating the NSIS from that prepackaged directory.
+# This avoids extraResources filters silently omitting compiled files or notices.
+resources_spec=pkg['build']['extraResources']
+require(sum(1 for x in resources_spec if x.get('to')=='web')==1,'unexpected prior web filter')
+pkg['build']['extraResources']=[x for x in resources_spec if x.get('to')!='web']
 for n in ('asset-libraries.cjs','asset-library-preload.cjs','secure-mcp.cjs'):
     if n not in pkg['build']['files']: pkg['build']['files'].append(n)
 # Preserve the tested public NSIS appId, product and per-user installer recipe.
@@ -226,7 +246,12 @@ process.exit(process.exitCode||0);
 '@ | Set-Content -Encoding UTF8 'stage.py'
 Run 'python.exe' @('stage.py',$old,$work,$runtimeZip)
 Run 'node.exe' @('--check','smoke-v20.mjs')
-Run 'npm.cmd' @('run','dist','--','--win','nsis','--x64')
+Run 'npm.cmd' @('run','dist','--','--win','--x64','--dir')
+$unpacked=Join-Path $work 'dist/win-unpacked'
+Run 'python.exe' @('stage.py',$unpacked,$work,$runtimeZip,'copy-web')
+# The exact prepackaged app must match both before and after NSIS creation.
+Run 'npm.cmd' @('run','dist','--','--win','nsis','--x64','--prepackaged',$unpacked)
+Run 'python.exe' @('stage.py',$unpacked,$work,$runtimeZip,'verify')
 $newInstaller=Join-Path $work ("dist/"+$newName)
 if(!(Test-Path $newInstaller)){throw 'Expected Windows NSIS installer missing'}
 # Previous install was a synthetic, never-launched source-only extraction on an ephemeral runner.
@@ -235,7 +260,7 @@ if(@($uninstaller).Count -ne 1){throw 'Missing or ambiguous prior uninstaller'}
 $p=Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -PassThru
 if(!$p.WaitForExit(180000)){$p.Kill();throw 'Prior uninstall timed out'}
 if($p.ExitCode -ne 0){throw "Prior uninstall exit $($p.ExitCode)"}
-$installed=Join-Path $root 'clean-v20-install'
+$installed=Join-Path $root 'v20'
 Install-Nsis $newInstaller $installed
 # No stale 1.5.3 web files may remain. Validate exact byte-for-byte compiled package.
 Run 'python.exe' @('stage.py',$installed,$work,$runtimeZip,'verify')
