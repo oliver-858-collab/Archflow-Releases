@@ -8,9 +8,9 @@
 
 **Architecture · Interiors · Technical documentation · 4D & 5D BIM**
 
-[**Open the 1.5.3 web preview**](https://archflow-153-preview.vercel.app/) &nbsp; · &nbsp; [**Download Archflow**](https://github.com/oliver-858-collab/Archflow-Releases/releases) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+[**Open Archflow 2.0**](https://archflow-20.vercel.app/) &nbsp; · &nbsp; [**2.0 release notes & runtime**](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0) &nbsp; · &nbsp; [**Desktop downloads**](#get-archflow) &nbsp; · &nbsp; [**Report a problem**](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
-**Version 1.5.3 (Windows, Linux and macOS)** · Development preview · Windows · Linux · macOS
+**Version 2.0.0 (web and compiled runtime)** · Desktop installers: **1.5.3** · Development preview
 
 </div>
 
@@ -22,17 +22,20 @@
 
 ## Get Archflow
 
+**Archflow 2.0 is now available on the web.** Its compiled runtime ZIP is published on GitHub but is not a standalone installer. The latest verified desktop installers remain 1.5.3 for Linux, Windows and macOS. Version 2.0 desktop installation and launch testing is pending.
+
 Start in your browser, or install the standalone desktop preview. The desktop packages bundle Chromium and the local WebAssembly BIM engine. Core modelling works offline without a separately installed browser, Python or development server.
 
 | Platform | Latest download | Package size |
 | :--- | :--- | ---: |
-| Web | [Open Archflow 1.5.3](https://archflow-153-preview.vercel.app/) | No installation |
+| Web (2.0.0) | [Open Archflow 2.0](https://archflow-20.vercel.app/) | No installation |
+| Compiled runtime (2.0.0; not an installer) | [Release notes and ZIP](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0) | 31.8 MiB |
 | Linux (Debian / Ubuntu / Kali, x86-64) | [Download 1.5.3 .deb](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-linux/Archflow-1.5.3-Offline-Preview-Linux-x64.deb) | 173 MiB |
 | Windows (x64) | [Download 1.5.3 Setup .exe](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-windows-x64/Archflow-1.5.3-Offline-Preview-Windows-x64-Setup.exe) | 182 MiB |
 | macOS (Apple silicon, M-series) | [Download 1.5.3 ARM64 .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-macos-apple-silicon/Archflow-1.5.3-Offline-Preview-macOS-AppleSilicon.dmg) | 202 MiB |
 | macOS (Intel) | [Download 1.5.3 Intel .dmg](https://github.com/oliver-858-collab/Archflow-Releases/releases/download/v1.5.3-macos-intel/Archflow-1.5.3-Offline-Preview-macOS-Intel.dmg) | 208 MiB |
 
-**[Linux 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-linux)** · [Windows 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-windows-x64) · [macOS Apple Silicon 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-apple-silicon) · [macOS Intel 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-intel)
+[1.5.3 web fallback](https://archflow-153-preview.vercel.app/) · **[Linux 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-linux)** · [Windows 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-windows-x64) · [macOS Apple Silicon 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-apple-silicon) · [macOS Intel 1.5.3](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.3-macos-intel)
 
 **[Linux 1.5.2 fallback](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-linux)** · [Windows 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-windows-x64) · [macOS Apple Silicon 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-apple-silicon) · [macOS Intel 1.5.2](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/v1.5.2-macos-intel) · [1.5.2 web preview](https://archflow-152-preview.vercel.app/) · [Earlier web preview](https://archflow-bim.vercel.app/)
 
@@ -40,7 +43,17 @@ Start in your browser, or install the standalone desktop preview. The desktop pa
 
 This is the public distribution and feedback repository. The development source is maintained separately and privately.
 
-## New in 1.5.3
+## New in 2.0.0
+
+- Strengthened connected building model, curved walls, intersecting hip/gable roofs, editable framing and linked documentation.
+- Improved annotation controls, drawing views, sheets, schedules and model quantities.
+- IFC4/IFC4.3 and DXF exchange, BCF/IDS review, model revision comparison and 4D/5D project controls.
+- Shared geometry for repeated imported assets, improved note selection, keyboard and touch controls, and legacy-project compatibility.
+- **Verification:** 4,811 native checks passed (one optional external corpus fixture skipped), 5,707 UI tests passed and optimized browser and synthetic-house workflows were verified. Physical 4 GB performance and complete large drawing-set publishing remain unverified. Desktop 2.0 installers are not released yet.
+
+[Read the 2.0 release notes](https://github.com/oliver-858-collab/Archflow-Releases/releases/tag/runtime-v2.0.0).
+
+## Introduced in 1.5.3
 
 - **Offline Workflow Studio:** Open **Ask Me → Workflow studio** to enter exact parameters, choose a reusable preset and preview ordered steps. The built-in assistant uses a bounded offline command grammar; it does not need an API key or model download.
 - Build reviewed one- or two-room rectangular layouts with native walls, a shared partition, slab, rooms, hosted doors/windows and schedules. A successful reviewed compound edit is one Undo step; failed validation leaves no partial edit.
@@ -109,7 +122,7 @@ Connect programme and cost information to the building model. Project controls i
 
 *Screenshots and drawing samples are from synthetic design studies and development tests. Interface details can differ slightly between builds. Cost figures are test data, not supplier quotations or certified valuations.*
 
-## Install and start
+## Install and start (desktop 1.5.3)
 
 ### Linux
 
@@ -157,7 +170,7 @@ For all platforms, download only from the official [release pages](https://githu
 - The desktop app includes a bundled Electron shell and local WASM engine. It is not the native Tauri engine. Optional local MCP requires explicit initial device pairing and per-project consent. All 1.5.2 desktop installers include the required architecture-specific Node runtime; older Windows and macOS 1.2.0 packages require system Node.js 22+ for the optional integration.
 - Real-world performance depends on model complexity, graphics drivers and available RAM. The 4 GB laptop target is still being evaluated.
 - The web edition needs a current desktop browser with functional WebAssembly and WebGL. It is not intended for dependable mobile authoring.
-- Complex roof junctions, imported model fidelity, large models and photographic rendering remain areas of active development. Rates and taxes are user inputs; actual spending, certified valuations and profit are not tracked by the project-controls panel.
+- Complex roof junctions, imported model fidelity, large models and photographic rendering remain areas of active development. Rates and taxes are user inputs; 2.0 includes user-entered commitments, invoices and payments, not independent verification of actual cash or certified valuations.
 
 Archflow is **pre-release software**. Independently check dimensions, sheet scales, quantity estimates, structural and fabrication details, and exported files before construction or statutory submission. Obtain the relevant qualified professional's review where required.
 
@@ -178,7 +191,7 @@ The public release repository is not a publication of the private Archflow devel
 <div align="center">
 
 **Archflow** · Building design, documentation and coordination  
-[Web app](https://archflow-153-preview.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
+[Web app (2.0)](https://archflow-20.vercel.app/) · [Desktop downloads](https://github.com/oliver-858-collab/Archflow-Releases/releases) · [Feedback](https://github.com/oliver-858-collab/Archflow-Releases/issues)
 
 </div>
 
